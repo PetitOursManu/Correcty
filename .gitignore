@@ -1,0 +1,12 @@
+# Dépendances et builds
+node_modules/
+dist/
+coverage/
+
+# Secrets : ne jamais commiter
+.env
+.env.*
+!.env.example
+
+# Modèles n-grammes (plusieurs Go)
+ngrams/

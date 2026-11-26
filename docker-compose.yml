@@ -1,0 +1,91 @@
+# Correcty : correcteur de texte français auto-hébergé.
+# Compatible Coolify (type de ressource « Docker Compose »).
+#
+# Aucun port n'est publié sur l'hôte : Traefik (géré par Coolify) joint le
+# service « app » sur le réseau Docker. LanguageTool n'est accessible que par l'app.
+#
+# En local, « docker compose up » charge aussi docker-compose.override.yml, qui
+# publie l'app sur 127.0.0.1 uniquement. Coolify, lui, n'utilise que ce fichier.
+
+services:
+  app:
+    build: .
+    image: correcty:latest
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      # Coolify affiche ces variables dans son onglet « Environment Variables ».
+      # En local, elles sont lues dans le fichier .env.
+      APP_ACCESS_TOKEN: ${APP_ACCESS_TOKEN:?APP_ACCESS_TOKEN est obligatoire}
+      LANGUAGETOOL_URL: ${LANGUAGETOOL_URL:-http://languagetool:8010}
+      LANGUAGETOOL_TIMEOUT_MS: ${LANGUAGETOOL_TIMEOUT_MS:-15000}
+      MAX_TEXT_LENGTH: ${MAX_TEXT_LENGTH:-10000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      ENABLE_LLM: ${ENABLE_LLM:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-60000}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-16000}
+      LLM_EFFORT: ${LLM_EFFORT:-}
+      OPENROUTER_DATA_COLLECTION: ${OPENROUTER_DATA_COLLECTION:-deny}
+    depends_on:
+      languagetool:
+        condition: service_healthy
+    # Durcissement : système de fichiers en lecture seule, aucune capacité Linux.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+
+  languagetool:
+    # Version épinglée (jamais « latest ») : mettre à jour volontairement après test.
+    image: erikvl87/languagetool:6.8-dockerupdate-1
+    restart: unless-stopped
+    expose:
+      - "8010"
+    environment:
+      # Mémoire de la JVM : 512 Mo au démarrage, 1 Go max (passer à 2g avec les n-grammes).
+      Java_Xms: 512m
+      Java_Xmx: 1g
+      # Préchauffe les règles au démarrage : premières requêtes plus rapides.
+      langtool_pipelinePrewarming: "true"
+      # INDISPENSABLE : sans cache, LanguageTool reconstruit tout le pipeline français
+      # (dictionnaires compris) à chaque requête, soit ~1 s par vérification au lieu de ~10 ms.
+      langtool_pipelineCaching: "true"
+      langtool_maxPipelinePoolSize: "50"
+      langtool_pipelineExpireTimeInSeconds: "3600"
+      # --- n-grammes (optionnel, améliore la détection des confusions de mots) ---
+      # 1. Télécharger le jeu français (ngrams-fr-*.zip, ~1,5 Go) depuis
+      #    https://languagetool.org/download/ngram-data/
+      # 2. Le décompresser dans ./ngrams/ pour obtenir ./ngrams/fr/...
+      # 3. Décommenter la ligne suivante ET le volume plus bas, puis passer Java_Xmx à 2g.
+      # langtool_languageModel: /ngrams
+    # volumes:
+    #   - ./ngrams:/ngrams:ro
+    healthcheck:
+      # Vraie vérification en français : teste le service ET garde le pipeline « fr » chaud.
+      test: ["CMD-SHELL", "curl -fsS --data 'language=fr&text=Bonjour' http://localhost:8010/v2/check > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Le préchauffage peut prendre une minute sur un petit VPS.
+      start_period: 90s
+      # Pendant le démarrage, vérification toutes les 5 s : l'app démarre dès que possible.
+      start_interval: 5s
+    security_opt:
+      - no-new-privileges:true

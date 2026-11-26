@@ -1,0 +1,17 @@
+# Surcharge pour le développement LOCAL uniquement.
+# Chargée automatiquement par « docker compose up » (sans option -f).
+# Coolify ne la lit pas : il utilise toujours explicitement docker-compose.yml.
+#
+# Ports publiés sur 127.0.0.1 seulement (jamais sur toutes les interfaces) :
+#   - app          : http://localhost:3000  (modifiable : CORRECTY_LOCAL_PORT=3200 docker compose up)
+#   - LanguageTool : http://localhost:8010  (pour lancer le serveur Node hors conteneur :
+#                    LANGUAGETOOL_URL=http://localhost:8010 npm run dev:server)
+
+services:
+  app:
+    ports:
+      - "127.0.0.1:${CORRECTY_LOCAL_PORT:-3000}:3000"
+
+  languagetool:
+    ports:
+      - "127.0.0.1:8010:8010"

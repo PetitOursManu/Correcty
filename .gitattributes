@@ -1,0 +1,7 @@
+# Fins de ligne LF dans le dépôt et la copie de travail : l'application est
+# construite et déployée sous Linux (Docker, Coolify).
+* text=auto eol=lf
+
+*.svg text eol=lf
+*.png binary
+*.ico binary

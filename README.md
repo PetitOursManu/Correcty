@@ -1,0 +1,377 @@
+# Correcty
+
+Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé pour relire les textes de communication d'un établissement : publications sur les réseaux sociaux, articles de magazine, documents internes.
+
+- **Orthographe, grammaire, ponctuation, typographie** : moteur [LanguageTool](https://languagetool.org) open source, exécuté sur votre serveur.
+- **Reformulation et suggestions de style** : un LLM au choix (OpenRouter, service compatible OpenAI comme Ollama ou Mistral, ou Anthropic), facultatif.
+- **Sans état** : aucune base de données, aucun texte enregistré, aucun texte dans les journaux.
+
+---
+
+## Sommaire
+
+1. [Fonctionnalités](#fonctionnalités)
+2. [Architecture](#architecture)
+3. [Démarrage en local](#démarrage-en-local)
+4. [Configuration](#configuration)
+5. [Choisir un fournisseur LLM](#choisir-un-fournisseur-llm)
+6. [Déploiement sur Coolify](#déploiement-sur-coolify)
+7. [Activer les n-grammes](#activer-les-n-grammes)
+8. [Sécurité](#sécurité)
+9. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
+10. [API](#api)
+11. [Développement et tests](#développement-et-tests)
+12. [Maintenance et dépannage](#maintenance-et-dépannage)
+13. [Licences](#licences)
+
+---
+
+## Fonctionnalités
+
+| Fonction | Description |
+|---|---|
+| Relecture automatique | À chaque pause de frappe (700 ms), les fautes sont soulignées : orthographe (rouge, ondulé), grammaire (orange, ondulé), ponctuation/typographie (bleu, pointillé), style (violet, tirets). |
+| Panneau de suggestions | Une carte par erreur avec **Accepter** (et les autres propositions) ou **Ignorer**. Cliquer sur un mot souligné affiche son explication. |
+| Analyser le style | À la demande, le LLM signale répétitions, phrases trop longues, ton inadapté. Si une suggestion chevauche une faute LanguageTool, c'est la faute LanguageTool qui est gardée. |
+| Reformuler | Six modes : **Corriger**, **Plus clair**, **FALC** (Facile à Lire et à Comprendre), **Formel**, **Amical**, **Concis**. Vue avant/après avec diff coloré, puis **Remplacer le texte**. |
+| Garde-fou | Si un chiffre de l'original (date, heure, montant, téléphone) disparaît de la reformulation, un avertissement s'affiche. |
+| Mode dégradé | Sans LLM (désactivé, mal configuré ou en panne), la correction orthographique continue de fonctionner et l'interface le signale. |
+| Accessibilité | Navigation clavier, labels, contrastes AA, soulignements distingués par la couleur **et** le style, annonces pour lecteurs d'écran. |
+
+---
+
+## Architecture
+
+```
+                 Internet
+                    │ HTTPS
+          ┌─────────▼─────────┐
+          │  Traefik (Coolify) │
+          └─────────┬─────────┘
+                    │ réseau Docker, port 3000
+┌───────────────────▼────────────────────┐
+│ app : Node.js 24 + Express (TypeScript)│
+│  - API /api/*                          │
+│  - frontend React compilé (Vite)       │──── HTTPS ───▶ fournisseur LLM (facultatif)
+└───────────────────┬────────────────────┘
+                    │ http://languagetool:8010 (réseau interne)
+┌───────────────────▼────────────────────┐
+│ languagetool : erikvl87/languagetool   │  aucun port publié
+└────────────────────────────────────────┘
+```
+
+```
+correcty/
+├── docker-compose.yml            # production (Coolify) : aucun port publié
+├── docker-compose.override.yml   # local uniquement : ports sur 127.0.0.1
+├── Dockerfile                    # build multi-stage → image node:24-alpine, utilisateur non-root
+├── .env.example
+├── server/                       # API Express
+│   ├── src/
+│   │   ├── app.ts                # helmet, CORS, rate limit, auth, routes
+│   │   ├── config.ts             # variables d'environnement validées (zod)
+│   │   ├── routes/               # health, config, check, rewrite, analyze
+│   │   ├── services/
+│   │   │   ├── languagetool.ts   # client HTTP avec timeout
+│   │   │   └── llm/              # interface commune + adaptateurs + prompts
+│   │   └── lib/                  # normalisation, dédoublonnage, diff, localisation
+│   └── test/                     # Vitest (mocks LanguageTool et LLM)
+└── web/                          # React + Vite + Tailwind
+    ├── src/components/           # éditeur, suggestions, reformulation, à propos
+    ├── src/lib/offsets.ts        # recalcul des positions après chaque modification
+    └── test/
+```
+
+---
+
+## Démarrage en local
+
+Prérequis : Docker avec Docker Compose v2.
+
+```bash
+cp .env.example .env
+```
+
+Éditez `.env` et renseignez **au minimum** `APP_ACCESS_TOKEN` :
+
+```bash
+# Générer un token aléatoire (l'une ou l'autre commande)
+openssl rand -base64 32
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Puis :
+
+```bash
+docker compose up -d --build
+```
+
+- Le premier démarrage de LanguageTool prend 20 à 60 secondes ; l'application attend qu'il soit prêt.
+- Ouvrez **http://localhost:3000** et saisissez le token.
+- Si le port 3000 est déjà pris : `CORRECTY_LOCAL_PORT=3200 docker compose up -d`.
+
+`docker compose up` charge automatiquement `docker-compose.override.yml`, qui publie l'application et LanguageTool **sur 127.0.0.1 uniquement**. Ce fichier n'est jamais utilisé en production.
+
+Vérification rapide :
+
+```bash
+curl http://localhost:3000/api/health
+
+curl -X POST http://localhost:3000/api/check \
+  -H "Authorization: Bearer VOTRE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Je suis aller au marché hier"}'
+```
+
+> Sous Windows (Git Bash ou PowerShell), les accents passés en ligne de commande à `curl` peuvent être mal encodés et produire de fausses fautes. Placez le JSON dans un fichier UTF-8 et utilisez `--data-binary @fichier.json`.
+
+---
+
+## Configuration
+
+Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles apparaissent automatiquement dans l'onglet **Environment Variables**.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `APP_ACCESS_TOKEN` | *(obligatoire)* | Token d'accès à l'interface et à l'API (16 caractères minimum, 32+ conseillés). L'application refuse de démarrer sans lui. |
+| `LANGUAGETOOL_URL` | `http://languagetool:8010` | Adresse interne de LanguageTool. |
+| `LANGUAGETOOL_TIMEOUT_MS` | `15000` | Délai maximal d'une vérification. |
+| `MAX_TEXT_LENGTH` | `10000` | Nombre maximal de caractères par texte. |
+| `RATE_LIMIT_PER_MINUTE` | `30` | Requêtes par minute et par adresse IP (hors `/api/health`). |
+| `CORS_ORIGINS` | *(vide)* | Origines autorisées à appeler l'API depuis un autre domaine, séparées par des virgules. Vide = même origine uniquement (recommandé). |
+| `TRUST_PROXY` | `1` | Nombre de proxys devant l'application (Traefik = 1). Voir [Sécurité](#sécurité). |
+| `ENABLE_LLM` | `false` | Active la reformulation et les suggestions de style. |
+| `LLM_PROVIDER` | `openrouter` | `openrouter`, `openai-compatible` ou `anthropic`. |
+| `LLM_API_KEY` | *(vide)* | Clé du fournisseur (facultative pour un serveur local type Ollama). |
+| `LLM_MODEL` | *(vide)* | Identifiant du modèle chez le fournisseur. **Obligatoire, aucun modèle n'est codé en dur.** |
+| `LLM_BASE_URL` | *(vide)* | URL de l'API. Obligatoire pour `openai-compatible`. |
+| `LLM_TIMEOUT_MS` | `60000` | Délai maximal d'un appel au LLM. |
+| `LLM_MAX_TOKENS` | `16000` | Plafond de tokens générés par réponse. |
+| `LLM_EFFORT` | *(vide)* | Profondeur de raisonnement (`low` à `max`), transmise seulement si renseignée. `low` suffit pour reformuler. |
+| `OPENROUTER_DATA_COLLECTION` | `deny` | OpenRouter : `deny` n'utilise que les fournisseurs qui ne conservent pas les textes. |
+
+Si `ENABLE_LLM=true` mais que la configuration LLM est incomplète (pas de modèle, pas de clé…), l'application **démarre quand même** en correction seule, l'indique dans l'interface et dans `/api/health`.
+
+---
+
+## Choisir un fournisseur LLM
+
+### OpenRouter (accès à de nombreux modèles avec une seule clé)
+
+```env
+ENABLE_LLM=true
+LLM_PROVIDER=openrouter
+LLM_API_KEY=sk-or-v1-...
+LLM_MODEL=anthropic/claude-opus-5-5     # ou mistralai/..., openai/..., etc.
+OPENROUTER_DATA_COLLECTION=deny
+```
+
+Conseil : créez une clé dédiée à Correcty avec un **plafond de crédit** dans le tableau de bord OpenRouter.
+
+### Modèle auto-hébergé (Ollama, vLLM, LocalAI…) : aucun texte ne quitte le serveur
+
+```env
+ENABLE_LLM=true
+LLM_PROVIDER=openai-compatible
+LLM_BASE_URL=http://ollama:11434/v1
+LLM_MODEL=mistral-small
+LLM_API_KEY=
+```
+
+Ajoutez alors un service `ollama` dans le compose (sur le même réseau). Prévoyez la RAM ou le GPU nécessaires au modèle choisi.
+
+### Anthropic (Claude en direct)
+
+```env
+ENABLE_LLM=true
+LLM_PROVIDER=anthropic
+LLM_API_KEY=sk-ant-...
+LLM_MODEL=claude-opus-5-5
+LLM_EFFORT=low
+```
+
+Sur les modèles récents (Opus 5.5, Sonnet 5.5…), Correcty active le **repli automatique côté serveur** d'Anthropic. Si le filtre de sécurité refuse un texte par erreur, la requête est relancée sur un autre modèle au lieu d'échouer.
+
+### Sans LLM
+
+```env
+ENABLE_LLM=false
+```
+
+Correction orthographique et grammaticale uniquement ; aucun texte n'est envoyé à l'extérieur.
+
+---
+
+## Déploiement sur Coolify
+
+1. **Nouvelle ressource** → depuis votre dépôt Git → type de build **Docker Compose**.
+   - *Docker Compose Location* : `/docker-compose.yml`
+2. **Domaine** : dans la configuration du service **app**, champ *Domains* :
+   ```
+   https://correcty.example.org:3000
+   ```
+   Le suffixe `:3000` indique à Coolify le port **interne** du conteneur vers lequel Traefik doit router ; il n'ouvre aucun port public.
+   Ne mettez **aucun domaine** sur le service `languagetool`.
+3. **Variables d'environnement** (onglet *Environment Variables*) : au minimum `APP_ACCESS_TOKEN` ; pour l'IA, `ENABLE_LLM=true`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`. Si votre version de Coolify permet de verrouiller une variable (masquer sa valeur), faites-le pour le token et la clé.
+4. **Déployer**. Le premier déploiement prend quelques minutes (image LanguageTool d'environ 1,2 Go une fois décompressée, puis build de l'application). L'application démarre quand LanguageTool est prêt (healthcheck).
+5. **Vérifier** : `https://correcty.example.org/api/health` doit renvoyer `"status":"ok"`.
+
+Ressources conseillées : 2 Go de RAM libres pour LanguageTool (JVM limitée à 1 Go + mémoire native), 4 Go avec les n-grammes.
+
+### Mises à jour
+
+Un nouveau déploiement depuis Coolify reconstruit l'image. LanguageTool est **épinglé** sur une version précise (`erikvl87/languagetool:6.8-dockerupdate-1`) ; pour le mettre à jour, changez le tag dans `docker-compose.yml` après avoir vérifié les [tags disponibles](https://hub.docker.com/r/erikvl87/languagetool/tags), testez en local, puis redéployez.
+
+---
+
+## Activer les n-grammes
+
+Les n-grammes permettent à LanguageTool de détecter davantage de **confusions de mots** (homophones, mots mal choisis selon le contexte). C'est facultatif et coûteux en disque et en mémoire.
+
+1. Téléchargez le jeu de données français (`ngrams-fr-*.zip`, plusieurs Go) depuis
+   <https://languagetool.org/download/ngram-data/>
+2. Décompressez-le dans un dossier `ngrams/` à côté de `docker-compose.yml`, pour obtenir `ngrams/fr/1grams`, `ngrams/fr/2grams`, `ngrams/fr/3grams`.
+   - **Sur Coolify** : les chemins relatifs sont créés dans le dossier de l'application sur le serveur (en général `/data/coolify/applications/<uuid>/`). Vérifiez le chemin exact dans l'onglet *Persistent Storage*, puis décompressez l'archive à cet endroit en SSH.
+3. Dans `docker-compose.yml`, service `languagetool` :
+   - décommentez `langtool_languageModel: /ngrams` et le bloc `volumes:` ;
+   - passez `Java_Xmx` à `2g`.
+4. Redéployez. Un disque SSD est fortement recommandé (lectures aléatoires intensives).
+
+---
+
+## Sécurité
+
+- **Authentification** : token partagé dans l'en-tête `Authorization: Bearer`, comparé en temps constant. Côté navigateur, il est conservé en `sessionStorage` (effacé à la fermeture de l'onglet).
+- **Limitation de débit** par IP, appliquée **avant** l'authentification (freine le brute force du token).
+- **Validation** de toutes les entrées avec zod ; taille du corps limitée ; mode de reformulation et langue contrôlés par liste blanche.
+- **En-têtes HTTP** via helmet (CSP stricte `script-src 'self'`, HSTS, `X-Frame-Options`, `nosniff`…). CORS désactivé par défaut.
+- **Timeouts** sur tous les appels sortants (LanguageTool, LLM) et côté serveur HTTP.
+- **Conteneur durci** : utilisateur non-root, système de fichiers en lecture seule (seul `/tmp` est inscriptible), `cap_drop: ALL`, `no-new-privileges`. Aucun port publié : seul Traefik joint l'application, et seule l'application joint LanguageTool.
+- **Injection de consignes** : le texte est transmis au LLM entre balises `<texte>`, avec la consigne explicite de le traiter comme du contenu, jamais comme des instructions.
+- **Healthcheck** sur `/api/live` (vivacité du processus seulement) : si LanguageTool tombe, l'application reste routée par Traefik et affiche un message clair au lieu d'une erreur 404/502.
+
+### Adresse IP réelle et Cloudflare
+
+Avec `TRUST_PROXY=1`, l'application prend l'IP fournie par Traefik dans `X-Forwarded-For`. **Ne publiez jamais le port 3000 directement** sur Internet avec ce réglage : un client pourrait falsifier son IP.
+
+Si le **proxy Cloudflare** (nuage orange) est actif devant Traefik, Traefik voit les IP de Cloudflare et non celles des visiteurs : tous les utilisateurs risquent alors de partager le même quota. Deux options :
+- configurer dans Traefik `forwardedHeaders.trustedIPs` avec les [plages IP de Cloudflare](https://www.cloudflare.com/ips/) puis passer `TRUST_PROXY=2` ;
+- ou simplement relever `RATE_LIMIT_PER_MINUTE` si les utilisateurs sont peu nombreux.
+
+---
+
+## Confidentialité : quelles données partent où ?
+
+| Action | Où va le texte ? |
+|---|---|
+| Relecture automatique, `/api/check` | **Nulle part en dehors du serveur** : LanguageTool tourne dans un conteneur voisin. |
+| **Analyser le style**, `/api/analyze` | Envoyé au **fournisseur LLM** configuré (en plus de LanguageTool). |
+| **Reformuler**, `/api/rewrite` | Envoyé au **fournisseur LLM** configuré. |
+
+- Correcty **n'enregistre aucun texte** : pas de base de données, pas de fichier, pas de cache. Les journaux ne contiennent que des métadonnées (route, statut HTTP, durée, **longueur** du texte, type d'erreur du fournisseur). Un test automatisé le vérifie.
+- Ce qui est transmis au LLM : le texte et les consignes de reformulation, rien d'autre (ni token, ni adresse IP de l'utilisateur, ni identifiant).
+- Ce que le fournisseur en fait dépend de **ses** conditions : vérifiez la politique de conservation de votre fournisseur. Avec OpenRouter, `OPENROUTER_DATA_COLLECTION=deny` exclut les fournisseurs qui conservent ou réutilisent les données. Avec un modèle auto-hébergé (`openai-compatible` + Ollama), rien ne sort du serveur.
+- Recommandation pour l'établissement : ne pas soumettre à la reformulation de données personnelles sensibles (santé, situation des personnes accompagnées). La page **À propos** de l'interface le rappelle aux utilisateurs.
+
+---
+
+## API
+
+Toutes les routes sauf `/api/health` et `/api/live` exigent `Authorization: Bearer <APP_ACCESS_TOKEN>`.
+
+| Méthode | Route | Corps | Réponse |
+|---|---|---|---|
+| `GET` | `/api/health` | – | État de l'app, de LanguageTool et du LLM. 503 si LanguageTool est indisponible. |
+| `GET` | `/api/live` | – | Vivacité du processus (healthcheck Docker). |
+| `GET` | `/api/config` | – | Limite de caractères, modes, état du LLM (valide aussi le token). |
+| `POST` | `/api/check` | `{ text, language? }` | `{ language, errors[] }`, langue `fr` par défaut, `auto` pour la détection. |
+| `POST` | `/api/rewrite` | `{ text, mode }` | `{ original, rewritten, mode, diff[], warnings[] }`. |
+| `POST` | `/api/analyze` | `{ text, language? }` | `{ language, errors[], llm: { status, message? } }`. |
+
+Format d'une erreur (`errors[]`) :
+
+```json
+{
+  "id": "db1d2f5065b9",
+  "offset": 8,
+  "length": 5,
+  "message": "Un participe passé semble plus approprié.",
+  "shortMessage": "être + participe passé",
+  "category": "grammaire",
+  "categoryLabel": "Grammaire",
+  "ruleId": "ETRE_VPPA_OU_ADJ[51]",
+  "replacements": ["allé", "allés", "allée", "allées"],
+  "source": "languagetool"
+}
+```
+
+`category` vaut `orthographe`, `grammaire`, `ponctuation`, `typographie`, `style` ou `autre` ; `source` vaut `languagetool` ou `llm`. `diff[]` est une liste de segments `{ type: "equal" | "added" | "removed", value }` calculée mot à mot côté serveur.
+
+Exemple :
+
+```bash
+curl -X POST https://correcty.example.org/api/rewrite \
+  -H "Authorization: Bearer VOTRE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Je suis aller au marché hier", "mode": "corriger"}'
+# → { "rewritten": "Je suis allé au marché hier.",
+#     "diff": [{"type":"equal","value":"Je suis "},{"type":"removed","value":"aller"},{"type":"added","value":"allé"}, …] }
+```
+
+Codes d'erreur : `400` entrée invalide, `401` token absent ou invalide, `413` corps trop gros, `429` trop de requêtes, `502` LanguageTool indisponible, `503` LLM désactivé ou indisponible (avec un champ `kind` : `timeout`, `auth`, `quota`, `refusal`…).
+
+---
+
+## Développement et tests
+
+Prérequis : Node.js 22+ (24 recommandé).
+
+```bash
+npm install
+
+# LanguageTool seul, en conteneur (port 8010 publié sur 127.0.0.1)
+docker compose up -d languagetool
+
+# API en rechargement automatique (lit .env ; LanguageTool en local)
+LANGUAGETOOL_URL=http://localhost:8010 PORT=3100 npm run dev:server
+
+# Frontend avec rechargement à chaud (relaie /api vers le port 3100)
+npm run dev -w web          # → http://localhost:5173
+```
+
+Tests (Vitest, sans réseau : LanguageTool et LLM sont simulés) :
+
+```bash
+npm test
+```
+
+Couverture des tests :
+- normalisation des réponses LanguageTool (catégories françaises, remplacements, offsets incohérents) ;
+- dédoublonnage par chevauchement d'offsets (LanguageTool prioritaire) ;
+- diff mot à mot (reconstitution exacte des deux textes, accents, émojis, retours à la ligne) ;
+- localisation des extraits cités par le LLM (apostrophes typographiques, espaces insécables, mots répétés) ;
+- adaptateurs LLM simulés (OpenRouter, compatible OpenAI, Anthropic) : paramètres envoyés, refus, réponses tronquées, traduction des erreurs ;
+- routes de l'API de bout en bout : authentification, validation, mode dégradé, limitation de débit, **absence de texte dans les journaux** ;
+- frontend : recalcul des offsets après acceptation, frappe, collage ou réponse arrivée en retard.
+
+---
+
+## Maintenance et dépannage
+
+| Symptôme | Cause probable / solution |
+|---|---|
+| Bandeau « Mode correction seule » | `ENABLE_LLM=false`, configuration LLM incomplète (voir `reason` dans `/api/health`) ou fournisseur en panne. Les journaux indiquent le type d'erreur (`kind`) et le statut HTTP du fournisseur. |
+| « La clé API du fournisseur LLM a été refusée » | `LLM_API_KEY` invalide ou révoquée. |
+| « Crédit ou quota épuisé » | Rechargez le crédit du fournisseur (OpenRouter : erreur 402). |
+| « Modèle ou paramètres invalides » | `LLM_MODEL` inconnu du fournisseur, ou `LLM_EFFORT` non pris en charge par ce modèle : videz `LLM_EFFORT`. |
+| Vérifications lentes (≈ 1 s) | Le cache de pipelines LanguageTool doit être actif : `langtool_pipelineCaching: "true"` (déjà configuré). Sans lui, LanguageTool recharge ses dictionnaires à chaque requête. |
+| L'application ne démarre pas | Lisez la première ligne des journaux : la configuration invalide est détaillée (nom de la variable, jamais sa valeur). |
+| Changer le token | Modifiez `APP_ACCESS_TOKEN` et redéployez ; les utilisateurs devront saisir le nouveau token. |
+
+---
+
+## Licences
+
+- **Correcty** : code propriétaire de son auteur (aucune licence de diffusion accordée par défaut).
+- **LanguageTool** est un logiciel libre distribué sous licence **LGPL 2.1** ([code source](https://github.com/languagetool-org/languagetool)). Correcty l'utilise **sans le modifier**, comme un service séparé, via son API HTTP, dans l'image Docker [erikvl87/languagetool](https://github.com/Erikvl87/docker-languagetool). Le nom « LanguageTool » n'est pas utilisé dans le nom ni le logo du produit ; il est crédité dans ce README et dans la page « À propos / Licences » de l'interface.
+- Bibliothèques : React, Vite, Tailwind CSS, Express, Helmet, express-rate-limit, Zod (MIT) ; jsdiff (BSD-3-Clause) ; SDK OpenAI et SDK Anthropic (Apache-2.0).

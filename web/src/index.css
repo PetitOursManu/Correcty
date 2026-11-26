@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/*
+ * Éditeur à surlignage : un calque (backdrop) placé SOUS la zone de texte
+ * reproduit exactement le texte, en transparent, avec les erreurs soulignées.
+ * Les deux couches doivent partager strictement la même typographie.
+ */
+.editeur-typo {
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+  padding: 1rem 1.125rem;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+  letter-spacing: normal;
+}
+
+/* Soulignements : couleur ET style différents pour ne pas reposer sur la couleur seule. */
+.marque {
+  color: transparent;
+  background: transparent;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+  border-radius: 2px;
+}
+.marque-orthographe {
+  text-decoration-color: #dc2626; /* red-600 */
+  text-decoration-style: wavy;
+}
+.marque-grammaire {
+  text-decoration-color: #c2410c; /* orange-700 */
+  text-decoration-style: wavy;
+}
+.marque-ponctuation,
+.marque-typographie {
+  text-decoration-color: #1d4ed8; /* blue-700 */
+  text-decoration-style: dotted;
+  text-decoration-thickness: 3px;
+}
+.marque-style {
+  text-decoration-color: #7c3aed; /* violet-600 */
+  text-decoration-style: dashed;
+}
+.marque-autre {
+  text-decoration-color: #475569; /* slate-600 */
+  text-decoration-style: solid;
+}
+.marque-active {
+  background-color: rgb(254 240 138 / 0.7); /* yellow-200 */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marque {
+    transition: background-color 120ms ease-out;
+  }
+}

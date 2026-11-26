@@ -1,0 +1,16 @@
+# Rien de ceci ne doit entrer dans le contexte de build Docker.
+**/node_modules
+**/dist
+**/coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+ngrams
+*.log
+.claude
+.vscode
+docker-compose*.yml
+Dockerfile
+README.md

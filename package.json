@@ -1,0 +1,19 @@
+{
+  "name": "correcty",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Correcteur de texte français auto-hébergé",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build -w web --if-present && npm run build -w server",
+    "test": "npm test -w server && npm test -w web"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
