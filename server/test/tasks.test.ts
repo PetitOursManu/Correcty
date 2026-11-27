@@ -93,6 +93,24 @@ describe("convertirSuggestions", () => {
     });
   });
 
+  it("classe une faute d'accord signalée par le LLM en grammaire", () => {
+    const t = "Les personnes accompagnées par l'établissement a participé au forum.";
+    const [e] = convertirSuggestions(t, {
+      suggestions: [{ extrait: "a", type: "accord", message: "Le sujet est « Les personnes ».", remplacement: "ont" }],
+    });
+    expect(e).toMatchObject({ category: "grammaire", shortMessage: "Accord", ruleId: "LLM_ACCORD", replacements: ["ont"] });
+    // Le mot isolé « a », pas le « a » au début d'« accompagnées ».
+    expect(e!.offset).toBe(t.indexOf(" a ") + 1);
+  });
+
+  it("utilise le contexte pour choisir la bonne occurrence d'un mot répété", () => {
+    const t = "Le stand est prêt. Les bénévoles de la fête est arrivés tôt.";
+    const [e] = convertirSuggestions(t, {
+      suggestions: [{ extrait: "est", contexte: "la fête est arrivés", type: "accord", message: "m", remplacement: "sont" }],
+    });
+    expect(e!.offset).toBe(t.lastIndexOf("est"));
+  });
+
   it("écarte les extraits introuvables (suggestion inventée par le modèle)", () => {
     const r = convertirSuggestions(texte, {
       suggestions: [

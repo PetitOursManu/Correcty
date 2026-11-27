@@ -4,7 +4,7 @@
  * Fonctionnement :
  *  - à chaque pause de frappe (700 ms), relecture orthographique et grammaticale
  *    rapide (/api/check, sans LLM : gratuit et instantané) ;
- *  - « Analyser le style » ajoute les suggestions du LLM (/api/analyze), à la demande
+ *  - « Relecture IA » ajoute les fautes d'accord difficiles et les suggestions de style du LLM (/api/analyze), à la demande
  *    car c'est plus lent et payant ;
  *  - toute modification du texte recale immédiatement les offsets des erreurs
  *    (lib/offsets), puis la relecture automatique les recalcule.
@@ -151,8 +151,19 @@ function Correcteur({
         setInfoLlm(r.llm.message ?? "Suggestions de style indisponibles.");
         rafraichirConfig();
       } else {
-        const n = r.errors.filter((e) => e.source === "llm").length;
-        setInfoLlm(n === 0 ? "Aucune suggestion de style." : `${n} suggestion${n > 1 ? "s" : ""} de style ajoutée${n > 1 ? "s" : ""}.`);
+        const ia = r.errors.filter((e) => e.source === "llm");
+        const accords = ia.filter((e) => e.category === "grammaire").length;
+        const style = ia.length - accords;
+        const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+        const parties = [
+          accords > 0 ? `${pluriel(accords, "faute")} d'accord` : "",
+          style > 0 ? `${pluriel(style, "suggestion")} de style` : "",
+        ].filter(Boolean);
+        setInfoLlm(
+          parties.length === 0
+            ? "Relecture IA terminée : rien de plus à signaler."
+            : `Relecture IA : ${parties.join(" et ")} en plus.`,
+        );
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return sessionExpiree();
@@ -210,7 +221,8 @@ function Correcteur({
   const llm = config.llm;
   const llmDisponible = llm.status === "ok" || llm.status === "unavailable";
   const max = config.maxTextLength;
-  const nbStyle = visibles.filter((e) => e.source === "llm").length;
+  /** Nombre de soulignements ajoutés par l'IA, par catégorie (pour la légende). */
+  const nbIa = (c: string) => visibles.filter((e) => e.source === "llm" && e.category === c).length;
 
   return (
     <>
@@ -274,7 +286,7 @@ function Correcteur({
                 disabled={!llmDisponible || analyseStyle || texte.trim() === ""}
                 aria-describedby="aide-style"
               >
-                {analyseStyle ? "Analyse en cours…" : "Analyser le style"}
+                {analyseStyle ? "Relecture IA en cours…" : "Relecture IA"}
               </button>
               <button type="button" className={boutonSecondaire} onClick={copier} disabled={texte === ""}>
                 {copie ? "Copié ✓" : "Copier"}
@@ -301,7 +313,7 @@ function Correcteur({
               <p id="aide-texte">Cliquez sur un mot souligné pour afficher l'explication.</p>
               <p id="aide-style">
                 {llmDisponible
-                  ? "« Analyser le style » ajoute les suggestions de l'IA : répétitions, phrases longues, ton."
+                  ? "« Relecture IA » ajoute les fautes d'accord difficiles (sujet éloigné, relatives…) et des suggestions de style : répétitions, phrases longues, ton. Comptez 10 à 20 secondes."
                   : "Les suggestions de style par l'IA sont indisponibles sur ce serveur."}
               </p>
             </div>
@@ -328,7 +340,7 @@ function Correcteur({
                   {CATEGORIES[c].libelle}
                 </span>
                 {c === "ponctuation" && <span>/ typographie</span>}
-                {c === "style" && nbStyle > 0 && <span>({nbStyle} par l'IA)</span>}
+                {nbIa(c) > 0 && <span>({nbIa(c)} par l'IA)</span>}
               </li>
             ))}
           </ul>

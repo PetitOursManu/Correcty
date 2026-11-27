@@ -32,7 +32,7 @@ Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé p
 |---|---|
 | Relecture automatique | À chaque pause de frappe (700 ms), les fautes sont soulignées : orthographe (rouge, ondulé), grammaire (orange, ondulé), ponctuation/typographie (bleu, pointillé), style (violet, tirets). |
 | Panneau de suggestions | Une carte par erreur avec **Accepter** (et les autres propositions) ou **Ignorer**. Cliquer sur un mot souligné affiche son explication. |
-| Analyser le style | À la demande, le LLM signale répétitions, phrases trop longues, ton inadapté. Si une suggestion chevauche une faute LanguageTool, c'est la faute LanguageTool qui est gardée. |
+| Relecture IA | À la demande, le LLM signale les **fautes d'accord** que LanguageTool rate (sujet éloigné, relatives, sujets coordonnés…) ainsi que les répétitions, phrases trop longues et tons inadaptés. Si une suggestion chevauche une faute LanguageTool, c'est la faute LanguageTool qui est gardée. Sur un jeu de test de 15 fautes d'accord, LanguageTool seul en trouve 12, et 15 avec la relecture IA, sans fausse alerte sur les phrases correctes. |
 | Reformuler | Six modes : **Corriger**, **Plus clair**, **FALC** (Facile à Lire et à Comprendre), **Formel**, **Amical**, **Concis**. Vue avant/après avec diff coloré, puis **Remplacer le texte**. |
 | Garde-fou | Si un chiffre de l'original (date, heure, montant, téléphone) disparaît de la reformulation, un avertissement s'affiche. |
 | Mode dégradé | Sans LLM (désactivé, mal configuré ou en panne), la correction orthographique continue de fonctionner et l'interface le signale. |
@@ -265,7 +265,7 @@ Si le **proxy Cloudflare** (nuage orange) est actif devant Traefik, Traefik voit
 | Action | Où va le texte ? |
 |---|---|
 | Relecture automatique, `/api/check` | **Nulle part en dehors du serveur** : LanguageTool tourne dans un conteneur voisin. |
-| **Analyser le style**, `/api/analyze` | Envoyé au **fournisseur LLM** configuré (en plus de LanguageTool). |
+| **Relecture IA**, `/api/analyze` | Envoyé au **fournisseur LLM** configuré (en plus de LanguageTool). |
 | **Reformuler**, `/api/rewrite` | Envoyé au **fournisseur LLM** configuré. |
 
 - Correcty **n'enregistre aucun texte** : pas de base de données, pas de fichier, pas de cache. Les journaux ne contiennent que des métadonnées (route, statut HTTP, durée, **longueur** du texte, type d'erreur du fournisseur). Un test automatisé le vérifie.

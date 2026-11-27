@@ -91,6 +91,7 @@ export async function reformuler(
 
 const schemaSuggestion = z.object({
   extrait: z.string(),
+  contexte: z.string().nullish().catch(null),
   type: z.enum(TYPES_SUGGESTION).catch("autre"),
   message: z.string().catch(""),
   remplacement: z.string().nullish().catch(null),
@@ -101,6 +102,7 @@ const schemaReponseStyle = z.object({
 });
 
 const LIBELLES: Record<TypeSuggestion, string> = {
+  accord: "Accord",
   repetition: "Répétition",
   phrase_longue: "Phrase longue",
   ton: "Ton",
@@ -137,9 +139,9 @@ export function convertirSuggestions(texte: string, json: unknown): ErreurTexte[
     if (erreurs.length >= MAX_SUGGESTIONS) break;
     const analyse = schemaSuggestion.safeParse(brute);
     if (!analyse.success) continue;
-    const { extrait, type, message, remplacement } = analyse.data;
+    const { extrait, contexte, type, message, remplacement } = analyse.data;
 
-    const plage = localiserExtrait(texte, extrait, prises);
+    const plage = localiserExtrait(texte, extrait, prises, contexte ?? undefined);
     if (!plage) continue;
     prises.push(plage);
 
@@ -150,9 +152,10 @@ export function convertirSuggestions(texte: string, json: unknown): ErreurTexte[
       id: idErreur("llm", ruleId, plage.offset, plage.length),
       offset: plage.offset,
       length: plage.length,
-      message: message.trim() || "Suggestion de style.",
+      message: message.trim() || (type === "accord" ? "Faute d'accord probable." : "Suggestion de style."),
       shortMessage: LIBELLES[type],
-      category: "style",
+      // Les fautes d'accord sont de la grammaire (soulignement orange), le reste du style.
+      category: type === "accord" ? "grammaire" : "style",
       categoryLabel: LIBELLES[type],
       ruleId,
       replacements: proposition && proposition !== original ? [proposition] : [],

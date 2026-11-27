@@ -39,6 +39,28 @@ describe("localiserExtrait", () => {
     expect(localiserExtrait(texte, "marché", [premiere, seconde])).toBeNull();
   });
 
+  it("respecte les limites de mots (un mot court n'est pas trouvé au milieu d'un autre)", () => {
+    const t = "Les personnes accompagnées par l'établissement a participé.";
+    expect(localiserExtrait(t, "a")).toEqual({ offset: t.indexOf(" a ") + 1, length: 1 });
+    expect(localiserExtrait("Le marchand vend.", "marché")).toBeNull();
+    expect(localiserExtrait("Il est venu.", "es")).toBeNull();
+  });
+
+  it("accepte un extrait qui commence ou finit par une ponctuation", () => {
+    const t = "Bonjour , et merci.";
+    expect(localiserExtrait(t, ", et")).toEqual({ offset: 8, length: 4 });
+    expect(localiserExtrait(t, "merci.")).toEqual({ offset: 13, length: 6 });
+  });
+
+  it("cherche l'extrait à l'intérieur du contexte fourni", () => {
+    const t = "Il est là. Elle est partie. Ils est venus.";
+    expect(localiserExtrait(t, "est", [], "Ils est venus")).toEqual({ offset: t.lastIndexOf("est"), length: 3 });
+  });
+
+  it("se replie sur une recherche globale si le contexte est introuvable", () => {
+    expect(localiserExtrait(texte, "des pommes", [], "contexte inventé")).toEqual({ offset: 23, length: 10 });
+  });
+
   it("renvoie null pour un extrait introuvable ou vide (suggestion inventée)", () => {
     expect(localiserExtrait(texte, "des poires")).toBeNull();
     expect(localiserExtrait(texte, "   ")).toBeNull();

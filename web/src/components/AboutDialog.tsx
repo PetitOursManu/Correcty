@@ -68,7 +68,7 @@ export const AboutDialog = forwardRef<HTMLDialogElement, { llm: EtatLlm }>(funct
           <p className="mb-4">
             Ces fonctions utilisent le modèle <strong>{llm.model}</strong> via{" "}
             <strong>{LIBELLES_FOURNISSEUR[llm.provider ?? ""] ?? llm.provider}</strong>. Quand vous cliquez sur « Reformuler »
-            ou « Analyser le style », le texte est envoyé à ce fournisseur pour être traité. N'y soumettez pas de données
+            ou « Relecture IA », le texte est envoyé à ce fournisseur pour être traité. N'y soumettez pas de données
             personnelles sensibles (santé, situation des personnes accompagnées…).
           </p>
         ) : (
