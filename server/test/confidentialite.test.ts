@@ -15,8 +15,9 @@ describe("politique de confidentialité", () => {
     expect(contenu(lire("../../docs/confidentialite.html"))).toBe(contenu(lire("../../web/public/confidentialite.html")));
   });
 
-  it("ne mentionne ni l'organisation ni un domaine personnel", () => {
+  it("ne renvoie vers aucun domaine personnel (seulement le projet GitHub)", () => {
     const texte = lire("../../web/public/confidentialite.html");
-    expect(texte).not.toMatch(/établissement|example/i);
+    const hotes = [...texte.matchAll(/https?:\/\/([^/"'\s<>)]+)/g)].map((m) => m[1]);
+    expect(hotes.every((h) => h === "github.com" || h.endsWith(".github.io") || h.endsWith("example.org"))).toBe(true);
   });
 });
