@@ -48,12 +48,12 @@ const LETTRE = /[\p{L}\p{N}]/u;
  * Recalcule les offsets des erreurs calculées sur `ancien` pour qu'elles s'appliquent à `nouveau`.
  * `zoneConnue` : zone exacte quand on la connaît (remplacement accepté).
  */
-export function ajusterErreurs(
-  erreurs: ErreurTexte[],
+export function ajusterErreurs<T extends ErreurTexte>(
+  erreurs: T[],
   ancien: string,
   nouveau: string,
   zoneConnue?: ZoneModifiee,
-): ErreurTexte[] {
+): T[] {
   const zone = zoneConnue ?? zoneModifiee(ancien, nouveau);
   if (!zone) return erreurs;
 
@@ -66,7 +66,7 @@ export function ajusterErreurs(
   const prolongeDebut = (e: ErreurTexte) =>
     insertion && LETTRE.test(ancien.charAt(e.offset)) && LETTRE.test(insere.charAt(insere.length - 1));
 
-  const resultat: ErreurTexte[] = [];
+  const resultat: T[] = [];
   for (const e of erreurs) {
     const fin = e.offset + e.length;
     if (fin < zone.debut || (fin === zone.debut && !prolongeFin(e))) {

@@ -10,10 +10,20 @@ const bouton =
   "rounded-md border border-slate-400 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-60";
 
 export function CorrectionWord({ maxTextLength, tokenRefuse }: { maxTextLength: number; tokenRefuse: () => void }) {
-  const { capacites, etat, vue, activeId, message, verifier, accepter, ignorer, activer } = useCorrectionWord(
-    maxTextLength,
-    tokenRefuse,
-  );
+  const {
+    capacites,
+    etat,
+    vue,
+    activeId,
+    message,
+    dictionnaire,
+    verifier,
+    accepter,
+    ignorer,
+    activer,
+    ajouterAuDictionnaire,
+    retirerDuDictionnaire,
+  } = useCorrectionWord(maxTextLength, tokenRefuse);
   const [demandeFocus, setDemandeFocus] = useState<{ id: string | null; n: number } | null>(null);
 
   /** Après une action, le focus passe à la suggestion suivante (accessibilité clavier). */
@@ -77,7 +87,37 @@ export function CorrectionWord({ maxTextLength, tokenRefuse }: { maxTextLength: 
           focusSuivant(e.id);
           ignorer(e);
         }}
+        onAjouterDictionnaire={(e, mot) => {
+          focusSuivant(e.id);
+          void ajouterAuDictionnaire(e, mot);
+        }}
       />
+
+      <details className="text-slate-700">
+        <summary className="cursor-pointer font-medium">Mon dictionnaire ({dictionnaire.length})</summary>
+        <p className="mt-1 text-xs text-slate-600">
+          Mots qui ne sont plus signalés comme fautes d'orthographe. Ils sont conservés sur ce poste uniquement.
+        </p>
+        {dictionnaire.length === 0 ? (
+          <p className="mt-1">Aucun mot. Utilisez « Ajouter au dictionnaire » sur une suggestion.</p>
+        ) : (
+          <ul className="mt-1 space-y-1">
+            {dictionnaire.map((mot) => (
+              <li key={mot} className="flex items-center justify-between gap-2">
+                <span>{mot}</span>
+                <button
+                  type="button"
+                  className="text-blue-800 underline"
+                  onClick={() => retirerDuDictionnaire(mot)}
+                  aria-label={`Retirer « ${mot} » du dictionnaire`}
+                >
+                  Retirer
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
     </div>
   );
 }

@@ -282,6 +282,7 @@ L'extension apporte Correcty **dans tous les champs de texte du web** (Facebook,
 - ❌ Champs d'une seule ligne (`<input>` : recherche, identifiants…), mots de passe, éditeurs de code, et tout champ qui refuse les correcteurs (`data-gramm="false"`, `data-correcty="off"`).
 - ⚠️ La carte de suggestion s'utilise à la souris ; au clavier, passez par le panneau IA (entièrement accessible au clavier).
 - « Ignorer » s'applique à toute la page (même règle, même passage), jusqu'à son rechargement.
+- **Dictionnaire personnel** : « Ajouter au dictionnaire » (sur une faute d'orthographe) retient le mot dans le navigateur ; il n'est plus signalé sur aucun site. La liste se gère dans les options. Les fautes de grammaire sur ce mot restent signalées.
 
 ### Essayer l'extension sur votre poste
 
@@ -323,7 +324,7 @@ Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que d
 
 ## Complément Office (Word, Outlook)
 
-> En cours de développement : la correction de Word est en place ; l'IA (relecture, reformulation) et Outlook arrivent dans les prochaines versions.
+> En cours de développement : Word est pris en charge (correction et IA) ; Outlook arrive dans une prochaine version.
 
 Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral relié à votre serveur. Le complément est servi par le serveur Correcty lui-même (`/office/`) : rien à héberger en plus, aucune adresse écrite dans le dépôt.
 
@@ -334,6 +335,13 @@ Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral r
 - le panneau liste les mêmes fautes : cliquer sur une suggestion sélectionne le passage dans le document, « Accepter » le remplace (la mise en forme du reste est conservée), « Ignorer » le retire pour la session ;
 - pendant la frappe, seuls les paragraphes modifiés sont revérifiés, une seconde après la dernière modification ;
 - sur une version de Word sans soulignement (Office acheté une fois pour toutes, Word 2016/2019…), le panneau fonctionne de la même façon, sans soulignement ; sans mise à jour pendant la frappe sur les versions les plus anciennes (bouton « Revérifier »).
+
+- **Dictionnaire personnel** : « Ajouter au dictionnaire » sur une faute d'orthographe (noms propres, sigles…) ; le mot n'est plus signalé, dans aucun document. Liste et « Retirer » dans « Mon dictionnaire », en bas de l'onglet Correction. Conservé sur le poste, propre au complément (distinct de celui de l'extension).
+
+**IA dans Word** (onglet « IA », chaque appel résulte d'un clic) :
+
+- **Relecture IA** des paragraphes touchés par la sélection, ou de tout le document si rien n'est sélectionné (dans la limite de `MAX_TEXT_LENGTH`) : fautes d'accord difficiles et suggestions de style, en plus de LanguageTool. « Accepter » remplace le passage dans le document ; les suggestions suivantes restent à jour.
+- **Reformulation** de la sélection (Corriger, Plus clair, FALC, Formel, Amical, Concis) : comparaison avant/après, puis « Remplacer la sélection ». Le remplacement est refusé si la sélection a changé entre-temps. La mise en forme à l'intérieur du passage (gras, liens) n'est pas conservée.
 
 Pour ne pas voir les mêmes fautes soulignées deux fois (par Word et par Correcty), vous pouvez désactiver la vérification de Word : *Fichier → Options → Vérification* → décocher « Vérifier l'orthographe au cours de la frappe » et « Marquer les erreurs grammaticales au cours de la frappe ».
 

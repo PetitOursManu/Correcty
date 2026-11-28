@@ -9,6 +9,7 @@
 import type { ResultatCheck } from "../../../web/src/types";
 import { api } from "../commun/api";
 import type { InfoChamp, MessageContenu, ReponseModification } from "../commun/messages";
+import { ajouterMot, lireMots, peutAjouterAuDictionnaire } from "../../../web/src/lib/dictionnaire";
 import { actifSur, lireReglages } from "../commun/reglages";
 import { remplacerTout } from "./appliquer";
 import { Carte } from "./carte";
@@ -33,11 +34,13 @@ async function demarrer(): Promise<void> {
   let actif = false;
   let longueurMax = 10_000;
   let dernier: Verificateur | null = null;
+  let mots: ReadonlySet<string> = new Set();
 
   const contexte = {
     verifier: (texte: string) => api<ResultatCheck>("/check", { text: texte }),
     ignorees,
     longueurMax: () => longueurMax,
+    dictionnaire: () => mots,
   };
 
   /** Vérificateur du champ visé par un évènement (créé au besoin). */
@@ -69,6 +72,16 @@ async function demarrer(): Promise<void> {
 
   const appliquerReglages = async () => {
     const { reglages } = await lireReglages();
+    // Dictionnaire modifié (ici ou dans un autre onglet) : mots ajoutés retirés tout de suite,
+    // mots retirés signalés de nouveau à la vérification suivante.
+    const nouveaux = new Set(reglages.dictionnaire);
+    const retires = [...mots].some((m) => !nouveaux.has(m));
+    const ajoutes = [...nouveaux].some((m) => !mots.has(m));
+    mots = nouveaux;
+    for (const v of verificateurs.values()) {
+      if (retires) v.planifier(0);
+      else if (ajoutes) v.appliquerDictionnaire();
+    }
     const etaitActif = actif;
     actif = actifSur(reglages, HOTE) && reglages.token !== "" && reglages.serveur !== "";
     if (etaitActif && !actif) toutArreter();
@@ -150,6 +163,13 @@ async function demarrer(): Promise<void> {
     carte.afficher(erreur, extrait, rect, {
       accepter: (remplacement) => v.appliquer(erreur, remplacement),
       ignorer: () => v.ignorer(erreur),
+      ajouterDictionnaire: peutAjouterAuDictionnaire(erreur, extrait)
+        ? () => {
+            void chrome.storage.local.get("dictionnaire").then(({ dictionnaire }) =>
+              chrome.storage.local.set({ dictionnaire: ajouterMot(lireMots(dictionnaire), extrait) }),
+            );
+          }
+        : undefined,
       ouvrirIA: () => {
         v.activer(null);
         chrome.runtime.sendMessage({ type: "ouvrirPanneau" }).then(

@@ -15,7 +15,7 @@ function erreurSur(texte: string, mot: string, remplacements: string[] = []): Er
     length: mot.length,
     message: "",
     shortMessage: "",
-    category: "grammaire",
+    category: mot === "Papin" ? "orthographe" : "grammaire",
     categoryLabel: "",
     ruleId: `R_${mot}`,
     replacements: remplacements,
@@ -24,7 +24,7 @@ function erreurSur(texte: string, mot: string, remplacements: string[] = []): Er
 }
 
 /** Faux serveur : renvoie une erreur sur chaque mot fautif connu présent dans le texte. */
-const FAUTES: Record<string, string> = { aller: "allé", enfant: "enfants", mange: "mangent" };
+const FAUTES: Record<string, string> = { aller: "allé", enfant: "enfants", mange: "mangent", Papin: "Pain" };
 function serveurSimule(texte: string): ReponseApi<ResultatCheck> {
   const errors = Object.entries(FAUTES)
     .filter(([mot]) => new RegExp(`\\b${mot}\\b`).test(texte))
@@ -150,6 +150,24 @@ describe("Verificateur", () => {
     taper(v, zone.value + " Merci.");
     await vi.advanceTimersByTimeAsync(DELAI_VERIFICATION_MS);
     expect(passages(v)).not.toContain("enfant");
+  });
+
+  it("ne signale pas un mot du dictionnaire, et le retire dès qu'il y est ajouté", async () => {
+    let mots = new Set<string>();
+    contexte.dictionnaire = () => mots;
+    const v = nouveau();
+    taper(v, "Je suis aller chez Papin.");
+    await vi.advanceTimersByTimeAsync(DELAI_VERIFICATION_MS);
+    expect(passages(v)).toEqual(["aller", "Papin"]);
+    // Ajout au dictionnaire : la faute disparaît sans nouvelle requête.
+    mots = new Set(["Papin"]);
+    v.appliquerDictionnaire();
+    expect(passages(v)).toEqual(["aller"]);
+    expect(contexte.verifier).toHaveBeenCalledTimes(1);
+    // Et elle ne revient pas aux vérifications suivantes.
+    taper(v, "Je suis aller chez Papin hier.");
+    await vi.advanceTimersByTimeAsync(DELAI_VERIFICATION_MS);
+    expect(passages(v)).toEqual(["aller"]);
   });
 
   it("n'envoie rien pour un texte vide ou trop long", async () => {

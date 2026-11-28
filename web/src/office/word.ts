@@ -177,6 +177,73 @@ export async function supprimerAnnotation(idAnnotation: string): Promise<void> {
   });
 }
 
+// --- Sélection (IA) -------------------------------------------------------------
+
+/** Word sépare les paragraphes par « \r » ; le serveur et l'IA travaillent avec « \n ». */
+export const versTexte = (texteWord: string) => texteWord.replace(/\r\n?/g, "\n");
+
+/**
+ * Paragraphes concernés par la relecture IA : ceux touchés par la sélection,
+ * ou tout le document s'il n'y a pas de sélection (simple curseur).
+ */
+export async function lireParagraphesSelection(): Promise<{ paragraphes: Paragraphe[]; toutLeDocument: boolean }> {
+  const avecIds = capacitesWord().direct;
+  return Word.run(async (contexte) => {
+    const selection = contexte.document.getSelection();
+    selection.load("text");
+    await contexte.sync();
+    const toutLeDocument = selection.text.trim() === "";
+    const source = toutLeDocument ? contexte.document.body.paragraphs : selection.paragraphs;
+    source.load(avecIds ? "items/text,items/uniqueLocalId" : "items/text");
+    await contexte.sync();
+    if (avecIds || toutLeDocument) {
+      return {
+        toutLeDocument,
+        paragraphes: source.items.map((p, i) => ({ id: avecIds ? p.uniqueLocalId : `#${i}`, texte: p.text })),
+      };
+    }
+    // Word ancien : les paragraphes sont désignés par leur rang dans le document.
+    const tous = contexte.document.body.paragraphs;
+    tous.load("items/text");
+    await contexte.sync();
+    const rangs = source.items.map((p) => tous.items.findIndex((q) => q.text === p.text));
+    return { toutLeDocument, paragraphes: source.items.map((p, i) => ({ id: `#${rangs[i]}`, texte: p.text })) };
+  });
+}
+
+/** Texte sélectionné (paragraphes séparés par « \n »). */
+export async function lireTexteSelection(): Promise<string> {
+  return Word.run(async (contexte) => {
+    const selection = contexte.document.getSelection();
+    selection.load("text");
+    await contexte.sync();
+    return versTexte(selection.text);
+  });
+}
+
+/**
+ * Remplace la sélection par `nouveau`, à condition qu'elle contienne encore
+ * `attendu` (le texte reformulé) : sinon, rien n'est modifié.
+ */
+export async function remplacerSelection(attendu: string, nouveau: string): Promise<ResultatAction> {
+  return Word.run(async (contexte) => {
+    const selection = contexte.document.getSelection();
+    selection.load("text");
+    await contexte.sync();
+    if (versTexte(selection.text).trim() !== attendu.trim()) {
+      return { ok: false, raison: "La sélection a changé : sélectionnez de nouveau le passage reformulé." } as const;
+    }
+    selection.insertText(nouveau, Word.InsertLocation.replace);
+    await contexte.sync();
+    return { ok: true } as const;
+  });
+}
+
+/** Prévient à chaque changement de sélection dans le document. */
+export function ecouterSelection(rappel: () => void): void {
+  Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, rappel);
+}
+
 export interface EcouteursDocument {
   /** Un paragraphe a été modifié, ajouté ou supprimé. */
   changement: () => void;

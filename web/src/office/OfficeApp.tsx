@@ -1,9 +1,9 @@
 /**
  * Panneau du complément Office (Word, Outlook).
  *
- * Connexion au serveur (token), état du serveur, puis correction du document
- * Word (soulignement dans le texte et liste des fautes). L'IA et Outlook
- * s'y ajoutent ensuite, en réutilisant l'interface web.
+ * Connexion au serveur (token), puis, dans Word, deux onglets : correction du
+ * document (soulignement et liste des fautes) et IA (relecture, reformulation).
+ * Outlook s'y ajoute ensuite, en réutilisant les mêmes composants.
  */
 import { useEffect, useState } from "react";
 import { api, ApiError, token } from "../api";
@@ -11,6 +11,7 @@ import { Logo } from "../components/Logo";
 import { TokenGate } from "../components/TokenGate";
 import type { ConfigApp } from "../types";
 import { CorrectionWord } from "./CorrectionWord";
+import { IaWord } from "./IaWord";
 import { demarrerOffice, type InfoOffice } from "./office";
 
 const AIDE_TOKEN =
@@ -68,10 +69,7 @@ export function OfficeApp() {
       ) : (
         <main className="flex flex-1 flex-col gap-4 p-4">
           {office.hote === "word" && (
-            <CorrectionWord
-              maxTextLength={config.maxTextLength}
-              tokenRefuse={() => deconnecter("Token refusé par le serveur : saisissez-le à nouveau.")}
-            />
+            <OngletsWord config={config} tokenRefuse={() => deconnecter("Token refusé par le serveur : saisissez-le à nouveau.")} />
           )}
           {office.hote === "outlook" && (
             <p className="text-slate-700">Outlook est détecté. La correction des mails arrive dans une prochaine étape.</p>
@@ -89,6 +87,46 @@ export function OfficeApp() {
           </div>
         </main>
       )}
+    </div>
+  );
+}
+
+/**
+ * Onglets « Correction » et « IA ». Les deux restent montés : la correction
+ * continue de suivre la frappe pendant qu'on utilise l'IA.
+ */
+function OngletsWord({ config, tokenRefuse }: { config: ConfigApp; tokenRefuse: () => void }) {
+  const [onglet, setOnglet] = useState<"correction" | "ia">("correction");
+  const onglets = [
+    { id: "correction", libelle: "Correction" },
+    { id: "ia", libelle: "IA" },
+  ] as const;
+  return (
+    <div>
+      <div role="tablist" aria-label="Fonctions de Correcty" className="mb-3 flex border-b border-slate-200">
+        {onglets.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            id={`onglet-${o.id}`}
+            aria-selected={onglet === o.id}
+            aria-controls={`panneau-${o.id}`}
+            onClick={() => setOnglet(o.id)}
+            className={`-mb-px border-b-2 px-4 py-2 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
+              onglet === o.id ? "border-blue-800 text-blue-900" : "border-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {o.libelle}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="panneau-correction" aria-labelledby="onglet-correction" hidden={onglet !== "correction"}>
+        <CorrectionWord maxTextLength={config.maxTextLength} tokenRefuse={tokenRefuse} />
+      </div>
+      <div role="tabpanel" id="panneau-ia" aria-labelledby="onglet-ia" hidden={onglet !== "ia"}>
+        <IaWord config={config} tokenRefuse={tokenRefuse} />
+      </div>
     </div>
   );
 }

@@ -169,6 +169,24 @@ describe("correction en direct", () => {
     expect(await motsSoulignesTextarea()).not.toContain("Les enfant");
   });
 
+  it("« Ajouter au dictionnaire » : le mot n'est plus signalé, ici ni ailleurs", async () => {
+    await page.click("#zone");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Signé Zorbinet.");
+    await attendre(async () => (await motsSoulignesTextarea()).includes("Zorbinet"), 15_000, "« Zorbinet » non souligné");
+    await cliquerSur("#zone", "Zorbinet");
+    await expect.poll(() => carte().isVisible()).toBe(true);
+    await carte().getByRole("button", { name: /Ajouter « Zorbinet » au dictionnaire/ }).click();
+    await attendre(async () => !(await motsSoulignesTextarea()).includes("Zorbinet"), 5_000, "« Zorbinet » toujours souligné");
+    expect(await worker.evaluate(() => chrome.storage.local.get("dictionnaire"))).toEqual({ dictionnaire: ["Zorbinet"] });
+    // Il ne revient pas aux vérifications suivantes.
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Zorbinet");
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(await motsSoulignesTextarea()).not.toContain("Zorbinet");
+    await regler({ dictionnaire: [] });
+  });
+
   it("ne lit pas un champ qui refuse les correcteurs (data-gramm=false)", async () => {
     await page.click("#refus");
     await page.keyboard.type("Je suis aller au marché.");

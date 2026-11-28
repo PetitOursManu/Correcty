@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Logo } from "../../../web/src/components/Logo";
 import { RewritePanel } from "../../../web/src/components/RewritePanel";
 import { SuggestionsPanel } from "../../../web/src/components/SuggestionsPanel";
+import { ajouterMot, filtrerDictionnaire } from "../../../web/src/lib/dictionnaire";
 import { ajusterErreurs, remplacer, zoneRemplacement } from "../../../web/src/lib/offsets";
 import type { ConfigApp, ErreurTexte, ModeReformulation, ResultatAnalyse } from "../../../web/src/types";
 import { api } from "../commun/api";
@@ -52,11 +53,17 @@ export function Panneau() {
       setSuggestions(null);
       void actualiser();
     };
+    // Réglages modifiés : on repart de zéro, sauf pour un simple ajout au dictionnaire
+    // (fait depuis ce panneau : la relecture en cours reste affichée).
+    const surStockage = (changements: Record<string, unknown>) => {
+      if (Object.keys(changements).every((cle) => cle === "dictionnaire")) return;
+      surActivation();
+    };
     chrome.tabs?.onActivated.addListener(surActivation);
-    chrome.storage.onChanged.addListener(surActivation);
+    chrome.storage.onChanged.addListener(surStockage);
     return () => {
       chrome.tabs?.onActivated.removeListener(surActivation);
-      chrome.storage.onChanged.removeListener(surActivation);
+      chrome.storage.onChanged.removeListener(surStockage);
     };
   }, [actualiser]);
 
@@ -84,7 +91,8 @@ export function Panneau() {
       return;
     }
     setTexteAnalyse(actuel.texte);
-    setSuggestions(r.donnees.errors);
+    const { reglages: actuels } = await lireReglages();
+    setSuggestions(filtrerDictionnaire(r.donnees.errors, actuel.texte, new Set(actuels.dictionnaire)));
     const ia = r.donnees.errors.filter((e) => e.source === "llm").length;
     setInfoAnalyse(
       r.donnees.llm.status !== "ok"
@@ -119,6 +127,13 @@ export function Panneau() {
 
   function ignorer(e: ErreurTexte) {
     setSuggestions((s) => s?.filter((x) => x.id !== e.id) ?? null);
+  }
+
+  async function ajouterAuDictionnaire(mot: string) {
+    const { reglages: actuels } = await lireReglages();
+    const dictionnaire = ajouterMot(actuels.dictionnaire, mot);
+    await chrome.storage.local.set({ dictionnaire });
+    setSuggestions((s) => (s ? filtrerDictionnaire(s, texteAnalyse, new Set(dictionnaire)) : s));
   }
 
   async function remplacerTout(nouveau: string) {
@@ -238,6 +253,7 @@ export function Panneau() {
                   onActiver={setActiveId}
                   onAccepter={(e, r) => void accepter(e, r)}
                   onIgnorer={ignorer}
+                  onAjouterDictionnaire={(_e, mot) => void ajouterAuDictionnaire(mot)}
                 />
               </div>
             )}

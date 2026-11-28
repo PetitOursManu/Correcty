@@ -6,6 +6,7 @@
  * → affichage. Les réponses arrivées après une nouvelle frappe sont recalées
  * sur le texte actuel ; celles d'une requête dépassée sont ignorées.
  */
+import { filtrerDictionnaire } from "../../../web/src/lib/dictionnaire";
 import { ajusterErreurs, cleIgnore, remplacer, zoneRemplacement } from "../../../web/src/lib/offsets";
 import type { ErreurTexte, ResultatCheck } from "../../../web/src/types";
 import type { ReponseApi } from "../commun/messages";
@@ -25,6 +26,8 @@ export interface ContexteVerification {
   /** Suggestions ignorées (partagées par tous les champs de la page). */
   ignorees: Set<string>;
   longueurMax(): number;
+  /** Dictionnaire personnel (mots à ne pas signaler en orthographe). */
+  dictionnaire?(): ReadonlySet<string>;
   /** Fabrique du rendu (remplaçable dans les tests). */
   creerRendu?: (champ: Champ) => Rendu;
 }
@@ -98,8 +101,10 @@ export class Verificateur {
       return;
     }
     const actuel = this.lireTexte();
-    this.erreurs = ajusterErreurs(reponse.donnees.errors, texte, actuel).filter(
-      (e) => !this.contexte.ignorees.has(cleIgnore(e, actuel)),
+    this.erreurs = filtrerDictionnaire(
+      ajusterErreurs(reponse.donnees.errors, texte, actuel).filter((e) => !this.contexte.ignorees.has(cleIgnore(e, actuel))),
+      actuel,
+      this.contexte.dictionnaire?.() ?? new Set(),
     );
     this.texte = actuel;
     this.rendre();
@@ -166,6 +171,13 @@ export class Verificateur {
       this.rendre();
       this.planifier(300);
     }, DELAI_EDITEUR_MS);
+  }
+
+  /** Dictionnaire enrichi : les fautes sur les nouveaux mots disparaissent tout de suite. */
+  appliquerDictionnaire(): void {
+    this.synchroniser();
+    this.erreurs = filtrerDictionnaire(this.erreurs, this.texte, this.contexte.dictionnaire?.() ?? new Set());
+    this.rendre();
   }
 
   ignorer(erreur: ErreurTexte): void {

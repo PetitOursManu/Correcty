@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api";
+import { ajouterMot, filtrerDictionnaire } from "../lib/dictionnaire";
 import type { ErreurTexte } from "../types";
 import {
   cleIgnoreParagraphe,
@@ -15,6 +16,7 @@ import {
   type ErreurParagraphe,
   type Paragraphe,
 } from "./correction";
+import { ecrireDictionnaire, lireDictionnaire } from "./dictionnaireOffice";
 import {
   appliquerDepuisCarte,
   capacitesWord,
@@ -41,11 +43,13 @@ export function useCorrectionWord(maxTextLength: number, tokenRefuse: () => void
   const [etat, setEtat] = useState<EtatCorrection>({ type: "verification" });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [dictionnaire, setDictionnaire] = useState<string[]>(lireDictionnaire);
 
   // État partagé avec les évènements de Word (hors du cycle de rendu de React).
   const verifies = useRef(new Map<string, string>()); // paragraphe → texte vérifié
   const erreursRef = useRef(erreurs);
   const ignorees = useRef(new Set<string>());
+  const mots = useRef(new Set(dictionnaire));
   const annotations = useRef(new Map<string, string>()); // annotation → erreur
   const enCours = useRef(false);
   const aRelancer = useRef(false);
@@ -74,6 +78,17 @@ export function useCorrectionWord(maxTextLength: number, tokenRefuse: () => void
     for (const [idAnnotation, idErreur] of annotations.current) if (idErreur === erreur.id) annotations.current.delete(idAnnotation);
   };
 
+  /** Remplace les soulignements des paragraphes donnés par leurs fautes actuelles. */
+  const resouligner = async (ids: string[], parParagraphe: Map<string, ErreurParagraphe[]>) => {
+    if (!capacites.soulignement || ids.length === 0) return;
+    const nouvelles = await souligner(ids.map((id) => ({ id, erreurs: parParagraphe.get(id) ?? [] })));
+    const concernes = new Set(ids);
+    for (const [idAnnotation, idErreur] of annotations.current) {
+      if (concernes.has(idErreur.split("|")[0]!)) annotations.current.delete(idAnnotation);
+    }
+    for (const [a, e] of nouvelles) annotations.current.set(a, e);
+  };
+
   /** Vérifie les paragraphes nouveaux ou modifiés (tous si `tout`). */
   const verifier = useCallback(
     async (tout = false) => {
@@ -97,7 +112,8 @@ export function useCorrectionWord(maxTextLength: number, tokenRefuse: () => void
           const resultat = await api.check(lot.texte, "fr");
           for (const [id, liste] of repartirErreurs(lot, resultat.errors as ErreurTexte[])) {
             const texte = modifies.find((p) => p.id === id)!.texte;
-            suivantes.set(id, liste.filter((e) => !ignorees.current.has(cleIgnoreParagraphe(e, texte))));
+            const gardees = liste.filter((e) => !ignorees.current.has(cleIgnoreParagraphe(e, texte)));
+            suivantes.set(id, filtrerDictionnaire(gardees, texte, mots.current));
           }
         }
         for (const p of modifies) verifies.current.set(p.id, p.texte);
@@ -106,14 +122,10 @@ export function useCorrectionWord(maxTextLength: number, tokenRefuse: () => void
         majErreurs(suivantes);
         setEtat({ type: "pret", tropLongs: tropLongs.length });
 
-        if (capacites.soulignement && modifies.length > 0) {
-          const nouvelles = await souligner(modifies.map((p) => ({ id: p.id, erreurs: suivantes.get(p.id) ?? [] })));
-          const modifiesIds = new Set(modifies.map((p) => p.id));
-          for (const [idAnnotation, idErreur] of annotations.current) {
-            if (modifiesIds.has(idErreur.split("|")[0]!)) annotations.current.delete(idAnnotation);
-          }
-          for (const [a, e] of nouvelles) annotations.current.set(a, e);
-        }
+        await resouligner(
+          modifies.map((p) => p.id),
+          suivantes,
+        );
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return surTokenRefuse.current();
         // Le document a pu changer pendant la vérification : on oublie l'état pour tout reprendre.
@@ -201,11 +213,56 @@ export function useCorrectionWord(maxTextLength: number, tokenRefuse: () => void
     if (resultat && !resultat.ok) setMessage(resultat.raison);
   }, []);
 
+  const enregistrerDictionnaire = (liste: string[]) => {
+    ecrireDictionnaire(liste);
+    mots.current = new Set(liste);
+    setDictionnaire(liste);
+  };
+
+  /** Ajoute un mot : ses fautes d'orthographe disparaissent partout dans le document. */
+  const ajouterAuDictionnaire = useCallback(
+    async (_e: ErreurTexte, mot: string) => {
+      enregistrerDictionnaire(ajouterMot([...mots.current], mot));
+      const suivantes = new Map<string, ErreurParagraphe[]>();
+      const touches: string[] = [];
+      for (const [id, liste] of erreursRef.current) {
+        const gardees = filtrerDictionnaire(liste, verifies.current.get(id) ?? "", mots.current);
+        suivantes.set(id, gardees);
+        if (gardees.length !== liste.length) touches.push(id);
+      }
+      majErreurs(suivantes);
+      await resouligner(touches, suivantes).catch(() => planifier());
+    },
+    [planifier],
+  );
+
+  /** Retire un mot : le document est revérifié pour le signaler de nouveau. */
+  const retirerDuDictionnaire = useCallback(
+    (mot: string) => {
+      enregistrerDictionnaire([...mots.current].filter((m) => m !== mot));
+      void verifier(true);
+    },
+    [verifier],
+  );
+
   // Vue du panneau : texte vérifié de chaque paragraphe et fautes dans l'ordre du document.
   const vue = useMemo(
     () => vueGlobale(paragraphes.map((p) => ({ id: p.id, texte: verifies.current.get(p.id) ?? p.texte })), erreurs),
     [paragraphes, erreurs],
   );
 
-  return { capacites, etat, vue, activeId, message, verifier: () => verifier(true), accepter, ignorer, activer };
+  return {
+    capacites,
+    etat,
+    vue,
+    activeId,
+    message,
+    dictionnaire,
+    verifier: () => verifier(true),
+    accepter,
+    ignorer,
+    activer,
+    ajouterAuDictionnaire,
+    retirerDuDictionnaire,
+  };
 }

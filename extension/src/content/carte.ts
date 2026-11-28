@@ -13,6 +13,8 @@ export interface ActionsCarte {
   accepter(remplacement: string): void;
   ignorer(): void;
   ouvrirIA(): void;
+  /** Absent si le passage ne peut pas entrer dans le dictionnaire. */
+  ajouterDictionnaire?(): void;
 }
 
 const STYLE = `
@@ -102,6 +104,19 @@ export class Carte {
       actions.ignorer();
     });
     boutons.appendChild(ignorer);
+    if (actions.ajouterDictionnaire) {
+      const ajouter = actions.ajouterDictionnaire;
+      const dico = document.createElement("button");
+      dico.type = "button";
+      dico.className = "ignorer";
+      dico.textContent = "Ajouter au dictionnaire";
+      dico.setAttribute("aria-label", `Ajouter « ${extrait.trim()} » au dictionnaire : il ne sera plus signalé`);
+      dico.addEventListener("click", () => {
+        this.fermer();
+        ajouter();
+      });
+      boutons.appendChild(dico);
+    }
 
     const pied = document.createElement("div");
     pied.className = "pied";

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from "react";
 import { CATEGORIES } from "../lib/categories";
+import { peutAjouterAuDictionnaire } from "../lib/dictionnaire";
 import type { ErreurTexte } from "../types";
 
 interface Props {
@@ -19,12 +20,24 @@ interface Props {
   onActiver: (id: string | null) => void;
   onAccepter: (erreur: ErreurTexte, remplacement: string) => void;
   onIgnorer: (erreur: ErreurTexte) => void;
+  /** Si fourni : bouton « Ajouter au dictionnaire » sur les fautes d'orthographe. */
+  onAjouterDictionnaire?: (erreur: ErreurTexte, mot: string) => void;
 }
 
 const bouton =
   "rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-1";
 
-export function SuggestionsPanel({ texte, erreurs, activeId, demandeFocus, analyseFaite, onActiver, onAccepter, onIgnorer }: Props) {
+export function SuggestionsPanel({
+  texte,
+  erreurs,
+  activeId,
+  demandeFocus,
+  analyseFaite,
+  onActiver,
+  onAccepter,
+  onIgnorer,
+  onAjouterDictionnaire,
+}: Props) {
   const liste = useRef<HTMLUListElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
 
@@ -136,6 +149,16 @@ export function SuggestionsPanel({ texte, erreurs, activeId, demandeFocus, analy
                   >
                     Ignorer
                   </button>
+                  {onAjouterDictionnaire && peutAjouterAuDictionnaire(e, extrait) && (
+                    <button
+                      type="button"
+                      onClick={() => onAjouterDictionnaire(e, extrait.trim())}
+                      aria-label={`Ajouter « ${extrait.trim()} » au dictionnaire : il ne sera plus signalé`}
+                      className={`${bouton} border border-slate-400 text-slate-800 hover:bg-slate-100`}
+                    >
+                      Ajouter au dictionnaire
+                    </button>
+                  )}
                 </div>
               </li>
             );

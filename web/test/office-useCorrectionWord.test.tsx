@@ -83,6 +83,7 @@ beforeEach(async () => {
   word.supprimerAnnotation.mockResolvedValue(undefined);
   check.mockImplementation(async (texte: string) => ({ language: { code: "fr", name: "French" }, errors: fautes(texte) }));
 
+  localStorage.clear();
   racine = createRoot(document.createElement("div"));
   await act(async () => racine.render(<Sonde />));
   await attendre();
@@ -173,6 +174,30 @@ describe("correction d'un document Word", () => {
     check.mockRejectedValue(new ApiError(401, "unauthorized", "Token invalide."));
     await act(async () => dernier.verifier());
     expect(tokenRefuse).toHaveBeenCalled();
+  });
+
+  it("un mot ajouté au dictionnaire n'est plus signalé, même après modification", async () => {
+    const [e] = dernier.vue.erreurs;
+    await act(async () => dernier.ajouterAuDictionnaire(e!, "fote"));
+    expect(dernier.vue.erreurs).toHaveLength(0);
+    expect(dernier.dictionnaire).toEqual(["fote"]);
+    expect(JSON.parse(localStorage.getItem("correcty.dictionnaire")!)).toEqual(["fote"]);
+    // Les soulignements du paragraphe sont refaits, sans le mot.
+    const appel = word.souligner.mock.calls.at(-1)![0] as { id: string; erreurs: unknown[] }[];
+    expect(appel).toEqual([{ id: "a", erreurs: [] }]);
+    // Une nouvelle occurrence ailleurs n'est pas signalée non plus.
+    doc.paragraphes[1]!.texte = "Encore une fote.";
+    ecouteurs!.changement();
+    await attendre(1100);
+    expect(dernier.vue.erreurs).toHaveLength(0);
+  });
+
+  it("retirer un mot du dictionnaire le fait signaler de nouveau", async () => {
+    await act(async () => dernier.ajouterAuDictionnaire(dernier.vue.erreurs[0]!, "fote"));
+    await act(async () => dernier.retirerDuDictionnaire("fote"));
+    await attendre();
+    expect(dernier.dictionnaire).toEqual([]);
+    expect(dernier.vue.erreurs).toHaveLength(1);
   });
 
   it("explique un quota dépassé", async () => {

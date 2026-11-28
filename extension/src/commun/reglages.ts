@@ -1,3 +1,5 @@
+import { lireMots } from "../../../web/src/lib/dictionnaire";
+
 /**
  * Réglages de l'extension.
  *
@@ -14,6 +16,8 @@ export interface Reglages {
   actif: boolean;
   /** Sites (nom d'hôte) où la correction en direct est en pause. */
   sitesEnPause: string[];
+  /** Dictionnaire personnel : mots qui ne sont plus signalés comme fautes d'orthographe. */
+  dictionnaire: string[];
 }
 
 /** Remplacé à la compilation : réglages de la version de test, « null » dans la version publiée. */
@@ -26,6 +30,7 @@ export const DEFAUTS: Reglages = {
   langue: "fr",
   actif: true,
   sitesEnPause: [],
+  dictionnaire: [],
   ...REGLAGES_TEST,
 };
 
@@ -65,6 +70,7 @@ export function fusionnerReglages(
   reglages.serveur = normaliserServeur(reglages.serveur) ?? "";
   if (reglages.langue !== "fr" && reglages.langue !== "auto") reglages.langue = "fr";
   if (!Array.isArray(reglages.sitesEnPause)) reglages.sitesEnPause = [];
+  reglages.dictionnaire = lireMots(reglages.dictionnaire);
   return { reglages, geres };
 }
 

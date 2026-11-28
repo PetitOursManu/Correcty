@@ -34,6 +34,12 @@ describe("fusionnerReglages", () => {
     expect(reglages.langue).toBe("fr");
     expect(reglages.sitesEnPause).toEqual([]);
   });
+
+  it("nettoie le dictionnaire stocké", () => {
+    const { reglages } = fusionnerReglages({ dictionnaire: ["Papin", 4, "deux mots", "Papin"] as never }, {});
+    expect(reglages.dictionnaire).toEqual(["Papin"]);
+    expect(fusionnerReglages({}, {}).reglages.dictionnaire).toEqual([]);
+  });
 });
 
 describe("normaliserServeur", () => {

@@ -8,6 +8,7 @@ import type { ConfigApp } from "../../../web/src/types";
 import { api } from "../commun/api";
 import { lireReglages, normaliserServeur, URL_CONFIDENTIALITE, type CleGereable, type Reglages } from "../commun/reglages";
 import { AccesSites } from "./AccesSites";
+import { Dictionnaire } from "./Dictionnaire";
 
 const champ =
   "w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:bg-slate-100 disabled:text-slate-600";
@@ -181,6 +182,7 @@ export function Options() {
           {test && <p>{test}</p>}
         </div>
       </form>
+      <Dictionnaire />
       <p className="mt-8 text-sm text-slate-700">
         <a className="text-blue-800 underline" href={URL_CONFIDENTIALITE} target="_blank" rel="noreferrer">
           Politique de confidentialité
