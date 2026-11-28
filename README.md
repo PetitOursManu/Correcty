@@ -323,9 +323,19 @@ Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que d
 
 ## Complément Office (Word, Outlook)
 
-> En cours de développement : le panneau se connecte au serveur et lit le document ; la correction, l'IA et Outlook arrivent dans les prochaines versions.
+> En cours de développement : la correction de Word est en place ; l'IA (relecture, reformulation) et Outlook arrivent dans les prochaines versions.
 
 Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral relié à votre serveur. Le complément est servi par le serveur Correcty lui-même (`/office/`) : rien à héberger en plus, aucune adresse écrite dans le dépôt.
+
+**Correction dans Word** (sans IA, LanguageTool seulement) :
+
+- à l'ouverture du panneau, tout le document est vérifié (par lots de paragraphes : une requête pour plusieurs paragraphes) ;
+- les fautes sont **soulignées dans le texte** (Word avec abonnement Microsoft 365) : un clic ouvre la carte de Word, marquée « Correcty », avec jusqu'à trois propositions. Couleurs : rouge pour l'orthographe, framboise pour la grammaire, bleu pour la ponctuation et la typographie, lavande pour le style ;
+- le panneau liste les mêmes fautes : cliquer sur une suggestion sélectionne le passage dans le document, « Accepter » le remplace (la mise en forme du reste est conservée), « Ignorer » le retire pour la session ;
+- pendant la frappe, seuls les paragraphes modifiés sont revérifiés, une seconde après la dernière modification ;
+- sur une version de Word sans soulignement (Office acheté une fois pour toutes, Word 2016/2019…), le panneau fonctionne de la même façon, sans soulignement ; sans mise à jour pendant la frappe sur les versions les plus anciennes (bouton « Revérifier »).
+
+Pour ne pas voir les mêmes fautes soulignées deux fois (par Word et par Correcty), vous pouvez désactiver la vérification de Word : *Fichier → Options → Vérification* → décocher « Vérifier l'orthographe au cours de la frappe » et « Marquer les erreurs grammaticales au cours de la frappe ».
 
 - **Manifeste** (fichier d'installation) : `https://<votre-serveur>/office/manifeste-word.xml`, généré avec l'adresse du serveur (ou `PUBLIC_URL`).
 - **Token** : saisi une fois dans le panneau, mémorisé sur le poste ; « Se déconnecter » l'efface. Chaque poste a son propre quota (comme l'extension).
@@ -344,6 +354,8 @@ New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Nam
 ```
 
 Au prochain démarrage de Word, le bouton Correcty apparaît dans l'onglet Accueil. Pour le retirer : supprimez la valeur `Correcty` de cette clé.
+
+**Après une mise à jour du complément** (nouvelle version du manifeste) : téléchargez à nouveau le manifeste au même endroit. Si Word affiche encore l'ancienne version, fermez Word et videz son cache des compléments (`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`).
 
 ---
 

@@ -19,28 +19,3 @@ export async function demarrerOffice(): Promise<InfoOffice> {
     info.host === Office.HostType.Word ? "word" : info.host === Office.HostType.Outlook ? "outlook" : info.host ? "autre" : "aucun";
   return { hote, plateforme: info.platform ? String(info.platform) : null };
 }
-
-export interface CapacitesWord {
-  /** Soulignement dans le texte avec suggestions (WordApi 1.8, abonnement Microsoft 365). */
-  soulignement: boolean;
-}
-
-export function capacitesWord(): CapacitesWord {
-  return { soulignement: Office.context.requirements.isSetSupported("WordApi", "1.8") };
-}
-
-export interface ApercuDocument {
-  paragraphes: number;
-  caracteres: number;
-}
-
-/** Lecture du document Word (paragraphes non vides et nombre de caractères). */
-export async function apercuDocumentWord(): Promise<ApercuDocument> {
-  return Word.run(async (contexte) => {
-    const paragraphes = contexte.document.body.paragraphs;
-    paragraphes.load("items/text");
-    await contexte.sync();
-    const textes = paragraphes.items.map((p) => p.text).filter((t) => t.trim() !== "");
-    return { paragraphes: textes.length, caracteres: textes.reduce((n, t) => n + t.length, 0) };
-  });
-}

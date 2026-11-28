@@ -14,7 +14,28 @@ import type { Config } from "./config.js";
 /** Identifiant du complément Word (fixe : Office s'en sert pour reconnaître le complément). */
 export const ID_COMPLEMENT_WORD = "f01b036a-b96a-405f-8f23-3811374fa154";
 /** Version du manifeste (format Office : quatre nombres). */
-export const VERSION_COMPLEMENT = "1.0.0.0";
+export const VERSION_COMPLEMENT = "1.1.0.0";
+
+/**
+ * Textes de la carte affichée par Word sur un passage souligné (titre, sous-titre
+ * et marque) : Word n'accepte que des ressources du manifeste, pas de texte libre.
+ * Identifiants utilisés par web/src/office/correction.ts.
+ */
+const TEXTES_CARTE: [string, string][] = [
+  ["Critique.Marque", "Correcty"],
+  ["Critique.Orthographe", "Orthographe"],
+  ["Critique.Orthographe.Detail", "Mot inconnu ou mal orthographié"],
+  ["Critique.Grammaire", "Grammaire"],
+  ["Critique.Grammaire.Detail", "Accord, conjugaison ou construction"],
+  ["Critique.Ponctuation", "Ponctuation"],
+  ["Critique.Ponctuation.Detail", "Signe de ponctuation à revoir"],
+  ["Critique.Typographie", "Typographie"],
+  ["Critique.Typographie.Detail", "Espaces, majuscules ou caractères"],
+  ["Critique.Style", "Style"],
+  ["Critique.Style.Detail", "Tournure à améliorer"],
+  ["Critique.Autre", "Suggestion"],
+  ["Critique.Autre.Detail", "Proposition de Correcty"],
+];
 
 const CDN_OFFICE = "https://appsforoffice.microsoft.com";
 
@@ -151,6 +172,7 @@ export function manifesteWord(adresse: string): string {
         <bt:String id="Accueil.Titre" DefaultValue="Correcty est prêt"/>
         <bt:String id="Groupe.Libelle" DefaultValue="Correcty"/>
         <bt:String id="Bouton.Libelle" DefaultValue="Correcty"/>
+${TEXTES_CARTE.map(([id, texte]) => `        <bt:String id="${id}" DefaultValue="${xml(texte)}"/>`).join("\n")}
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="Accueil.Description" DefaultValue="Cliquez sur Correcty dans l'onglet Accueil pour corriger et reformuler votre document."/>

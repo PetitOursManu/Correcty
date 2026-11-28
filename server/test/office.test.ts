@@ -1,7 +1,7 @@
 /**
  * Complément Office : manifeste généré par le serveur et en-têtes du panneau.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -51,6 +51,14 @@ describe("manifeste Word", () => {
     // Toutes les adresses sont en https et chaque resid utilisé est défini.
     const resids = [...xml.matchAll(/resid="([^"]+)"/g)].map((m) => m[1]);
     for (const id of new Set(resids)) expect(xml).toContain(`id="${id}"`);
+  });
+
+  it("définit tous les textes de carte utilisés par le panneau Word", () => {
+    const xml = manifesteWord("https://correcty.example.org");
+    const source = readFileSync(new URL("../../web/src/office/correction.ts", import.meta.url), "utf8");
+    const ids = [...source.matchAll(/"(Critique\.[A-Za-z.]+)"/g)].map((m) => m[1]!);
+    expect(ids.length).toBeGreaterThan(10);
+    for (const id of ids) expect(xml).toContain(`<bt:String id="${id}"`);
   });
 
   it("échappe les caractères spéciaux", () => {
