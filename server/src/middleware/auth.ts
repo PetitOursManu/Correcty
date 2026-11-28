@@ -15,11 +15,21 @@ function egaliteSure(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-export function requireToken(tokenAttendu: string): RequestHandler {
+/**
+ * Le token reçu correspond-il à l'un des tokens acceptés ? Tous sont comparés,
+ * sans arrêt anticipé, pour ne pas révéler par le temps de réponse lequel a correspondu.
+ */
+function tokenValide(token: string, tokensAcceptes: readonly string[]): boolean {
+  let valide = false;
+  for (const attendu of tokensAcceptes) valide = egaliteSure(token, attendu) || valide;
+  return valide;
+}
+
+export function requireToken(tokensAcceptes: readonly string[]): RequestHandler {
   return (req, res, next) => {
     const entete = req.get("authorization") ?? "";
     const [schema, token] = entete.split(" ", 2);
-    if (schema?.toLowerCase() !== "bearer" || !token || !egaliteSure(token, tokenAttendu)) {
+    if (schema?.toLowerCase() !== "bearer" || !token || !tokenValide(token, tokensAcceptes)) {
       res
         .status(401)
         .set("WWW-Authenticate", 'Bearer realm="correcty"')

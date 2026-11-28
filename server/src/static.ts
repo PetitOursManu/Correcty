@@ -22,8 +22,6 @@ export function servirFrontend(app: Express, dossier = process.env.STATIC_DIR ??
     express.static(dossier, {
       index: false,
       setHeaders(res, fichier) {
-        // Paquet de l'extension (installation par GPO) : type attendu par Edge et Chrome.
-        if (fichier.endsWith(".crx")) res.setHeader("Content-Type", "application/x-chrome-extension");
         // Les fichiers de /assets ont une empreinte dans leur nom : cache long et immuable.
         if (fichier.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
@@ -33,6 +31,12 @@ export function servirFrontend(app: Express, dossier = process.env.STATIC_DIR ??
       },
     }),
   );
+
+  // Politique de confidentialité (adresse demandée par les boutiques d'extensions).
+  app.get("/confidentialite", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(dossier, "confidentialite.html"));
+  });
 
   // Application monopage : toute route GET hors /api renvoie index.html.
   app.use((req, res, next) => {

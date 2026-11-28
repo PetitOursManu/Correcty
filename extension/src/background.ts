@@ -28,9 +28,31 @@ chrome.storage.onChanged.addListener((_changements, zone) => {
   if (zone === "managed") void synchroniserStrategie();
 });
 
+/**
+ * Panneau latéral : chrome.sidePanel (Edge, Chrome, Opera 136+) ou barre latérale
+ * native de Firefox (sidebarAction). Doit être appelé pendant un geste de l'utilisateur.
+ */
+interface SidebarFirefox {
+  open(): Promise<void>;
+  toggle(): Promise<void>;
+}
+const sidebarFirefox = (globalThis as unknown as { browser?: { sidebarAction?: SidebarFirefox } }).browser?.sidebarAction;
+const sidePanelChromium = (chrome as Partial<typeof chrome>).sidePanel;
+
+function ouvrirPanneau(tabId?: number): Promise<void> {
+  if (sidePanelChromium && tabId !== undefined) return sidePanelChromium.open({ tabId });
+  if (sidebarFirefox) return sidebarFirefox.open();
+  return Promise.reject(new Error("Panneau latéral indisponible dans ce navigateur."));
+}
+
+// Un clic sur l'icône ouvre le panneau latéral.
+if (sidePanelChromium) {
+  void sidePanelChromium.setPanelBehavior({ openPanelOnActionClick: true });
+} else if (sidebarFirefox) {
+  chrome.action.onClicked.addListener(() => void sidebarFirefox.toggle());
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
-  // Un clic sur l'icône ouvre le panneau latéral.
-  await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   // Identifiant d'installation : donne à chaque poste son propre quota sur le serveur.
   const { idClient } = await chrome.storage.local.get("idClient");
   if (typeof idClient !== "string") await chrome.storage.local.set({ idClient: crypto.randomUUID() });
@@ -42,7 +64,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.contextMenus.onClicked.addListener((info, onglet) => {
-  if (info.menuItemId === MENU_IA && onglet?.id !== undefined) void chrome.sidePanel.open({ tabId: onglet.id });
+  if (info.menuItemId === MENU_IA) void ouvrirPanneau(onglet?.id);
 });
 
 /** Token refusé par le serveur : plus aucun appel tant qu'il n'a pas changé. */
@@ -96,10 +118,9 @@ chrome.runtime.onMessage.addListener((message: MessageBackground, expediteur, re
     return true; // réponse asynchrone
   }
   if (message.type === "ouvrirPanneau") {
-    const tabId = expediteur.tab?.id;
-    if (tabId === undefined) return false;
     // Appel immédiat (sans await préalable) : le navigateur exige un geste de l'utilisateur.
-    chrome.sidePanel.open({ tabId }).then(
+    // Firefox ne transmet pas ce geste depuis la page : la carte propose alors l'icône.
+    ouvrirPanneau(expediteur.tab?.id).then(
       () => repondre({ ok: true }),
       (e: unknown) => repondre({ ok: false, message: String(e) }),
     );

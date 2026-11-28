@@ -15,6 +15,8 @@ export default defineConfig({
   base: "./", // chemins relatifs : les pages sont servies depuis chrome-extension://<id>/
   publicDir: ici("./public"),
   plugins: [react(), tailwindcss()],
+  // Réglages intégrés à la version de test uniquement (voir scripts/build.mjs) ; « null » sinon.
+  define: { __REGLAGES_TEST__: process.env.CORRECTY_REGLAGES_TEST ?? "null" },
   build: {
     outDir: ici("./dist"),
     emptyOutDir: true,

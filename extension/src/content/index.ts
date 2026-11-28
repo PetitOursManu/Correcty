@@ -152,7 +152,13 @@ async function demarrer(): Promise<void> {
       ignorer: () => v.ignorer(erreur),
       ouvrirIA: () => {
         v.activer(null);
-        void chrome.runtime.sendMessage({ type: "ouvrirPanneau" });
+        chrome.runtime.sendMessage({ type: "ouvrirPanneau" }).then(
+          (reponse: { ok?: boolean } | undefined) => {
+            // Firefox n'autorise l'ouverture de la barre latérale que depuis l'interface du navigateur.
+            if (!reponse?.ok) carte.info("Cliquez sur l'icône Correcty de la barre d'outils pour ouvrir le panneau IA.", rect);
+          },
+          () => undefined,
+        );
       },
     });
   }

@@ -34,9 +34,16 @@ const schema = z.object({
   LANGUAGETOOL_TIMEOUT_MS: entier(15000),
 
   // Token d'accès obligatoire : 16 caractères minimum pour éviter les tokens triviaux.
+  // Plusieurs tokens possibles, séparés par des virgules (ex. un token pour l'équipe et
+  // un token temporaire pour les relecteurs des boutiques d'extensions, révocable seul).
   APP_ACCESS_TOKEN: z
     .string({ error: "APP_ACCESS_TOKEN est obligatoire" })
-    .min(16, "APP_ACCESS_TOKEN doit contenir au moins 16 caractères"),
+    .transform((v) => v.split(",").map((t) => t.trim()).filter(Boolean))
+    .pipe(
+      z
+        .array(z.string().min(16, "APP_ACCESS_TOKEN : chaque token doit contenir au moins 16 caractères"))
+        .min(1, "APP_ACCESS_TOKEN est obligatoire"),
+    ),
 
   MAX_TEXT_LENGTH: entier(10000),
   // Requêtes IA (/rewrite, /analyze) par minute et par poste.

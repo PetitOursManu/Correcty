@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle publication</title>
+<style>
+  body { margin: 0; background: #eef2f7; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; color: #0f172a; }
+  header { background: #1e293b; color: #fff; padding: 14px 32px; font-weight: 600; font-size: 18px; }
+  main { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgb(15 23 42 / .08); padding: 24px 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .auteur { color: #475569; font-size: 14px; margin-bottom: 16px; }
+  #redaction { min-height: 220px; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 10px; font: 17px/1.7 "Segoe UI", system-ui, sans-serif; }
+  #redaction:focus { outline: 2px solid #1d4ed8; outline-offset: 1px; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .actions span { padding: 8px 18px; border-radius: 8px; background: #e2e8f0; font-weight: 600; font-size: 14px; }
+  .actions span.publier { background: #1d4ed8; color: #fff; }
+</style>
+</head>
+<body>
+  <header>Atelier communication — établissement</header>
+  <main>
+    <h1>Nouvelle publication</h1>
+    <div class="auteur">Rédigée par l'équipe communication · Publication programmée</div>
+    <div id="redaction" contenteditable="true" aria-label="Texte de la publication"></div>
+    <div class="actions"><span>Brouillon</span><span class="publier">Publier</span></div>
+  </main>
+</body>
+</html>

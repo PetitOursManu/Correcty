@@ -113,8 +113,22 @@ export class Verificateur {
     this.rendu.repositionner();
   }
 
+  /**
+   * Recale les positions si le champ a changé sans que nous l'ayons encore vu
+   * (ex. clic juste après « Accepter », pendant le délai laissé aux éditeurs riches) :
+   * sans cela, une erreur serait cherchée ou ignorée avec des positions décalées.
+   */
+  private synchroniser(): void {
+    if (this.enApplication) return;
+    const actuel = this.lireTexte();
+    if (actuel === this.texte) return;
+    this.erreurs = ajusterErreurs(this.erreurs, this.texte, actuel);
+    this.texte = actuel;
+  }
+
   /** Erreur située à une position du texte (clic ou curseur), ou null. */
   erreurA(position: number): ErreurTexte | null {
+    this.synchroniser();
     return this.erreurs.find((e) => position >= e.offset && position <= e.offset + e.length) ?? null;
   }
 
@@ -130,6 +144,7 @@ export class Verificateur {
 
   /** Accepte une suggestion : remplace le passage dans le champ comme une frappe. */
   appliquer(erreur: ErreurTexte, remplacement: string): void {
+    this.synchroniser();
     const avant = this.texte;
     const attendu = remplacer(avant, erreur, remplacement);
     this.enApplication = true;

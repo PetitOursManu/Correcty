@@ -1,0 +1,37 @@
+# Tests et builds à chaque push et pull request.
+# (Les tests de bout en bout, qui pilotent Edge et Firefox avec LanguageTool, se lancent en local :
+#  npm run e2e -w extension.)
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Vérification des types
+        run: |
+          npm run typecheck -w server
+          npm run typecheck -w web
+          npm run typecheck -w extension
+      - name: Tests unitaires (serveur, site, extension)
+        run: npm test
+      - name: Builds (site, serveur, extension Chromium et Firefox)
+        run: |
+          npm run build -w web
+          npm run build -w server
+          npm run build -w extension
+      - name: Validation de la version Firefox (addons-linter de Mozilla)
+        run: npx --prefix extension addons-linter extension/dist-firefox

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Correcty",
   "short_name": "Correcty",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Correction du français en direct dans vos champs de texte, relecture IA et reformulation (FALC, formel, concis…) dans un panneau.",
   "default_locale": "fr",
   "minimum_chrome_version": "116",
@@ -26,14 +26,25 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "options_page": "options.html",
-  "permissions": ["storage", "sidePanel", "contextMenus"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "css": ["content.css"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "all_frames": true,
       "match_origin_as_fallback": true,
       "run_at": "document_idle"
@@ -41,5 +52,9 @@
   ],
   "storage": {
     "managed_schema": "managed_schema.json"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   }
 }

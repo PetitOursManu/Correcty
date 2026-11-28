@@ -1,6 +1,6 @@
 {
   "name": "@correcty/extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,11 +8,14 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "node scripts/build.mjs --test && vitest run --config vitest.e2e.config.ts",
-    "pack": "node scripts/build.mjs && node scripts/pack.mjs"
+    "paquets": "node scripts/build.mjs && node scripts/paquets.mjs",
+    "visuels": "node scripts/build.mjs --test && node scripts/visuels.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",
+    "addons-linter": "^10.16.0",
     "happy-dom": "^21.0.4",
-    "playwright-core": "^1.65.1"
+    "playwright-core": "^1.65.1",
+    "puppeteer-core": "^25.19.0"
   }
 }

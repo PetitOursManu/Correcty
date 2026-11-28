@@ -75,6 +75,12 @@ export const AboutDialog = forwardRef<HTMLDialogElement, { llm: EtatLlm }>(funct
           <p className="mb-4">Elles sont désactivées sur ce serveur : aucun texte n'est envoyé à un service extérieur.</p>
         )}
 
+        <p className="mb-4">
+          <a className={lien} href="/confidentialite" target="_blank" rel="noreferrer">
+            Politique de confidentialité complète
+          </a>
+        </p>
+
         <h3 className="mb-2 font-semibold">Bibliothèques libres utilisées</h3>
         <ul className="mb-6 grid gap-1 text-sm sm:grid-cols-2">
           {BIBLIOTHEQUES.map(([nom, licence, url]) => (

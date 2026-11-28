@@ -16,12 +16,17 @@ export interface Reglages {
   sitesEnPause: string[];
 }
 
+/** Remplacé à la compilation : réglages de la version de test, « null » dans la version publiée. */
+declare const __REGLAGES_TEST__: Partial<Reglages> | null | undefined;
+const REGLAGES_TEST = typeof __REGLAGES_TEST__ === "object" && __REGLAGES_TEST__ !== null ? __REGLAGES_TEST__ : {};
+
 export const DEFAUTS: Reglages = {
   serveur: "https://correcty.example.org",
   token: "",
   langue: "fr",
   actif: true,
   sitesEnPause: [],
+  ...REGLAGES_TEST,
 };
 
 /** Réglages que l'administrateur peut imposer par stratégie. */

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Politique de confidentialité — Correcty</title>
+  <meta name="description" content="Politique de confidentialité du correcteur Correcty (site et extension de navigateur)." />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; font: 17px/1.65 ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+    main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .25rem; }
+    h2 { font-size: 1.25rem; margin: 2.2rem 0 .6rem; }
+    p, li { margin: .5rem 0; }
+    .maj { color: #475569; margin-bottom: 2rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #cbd5e1; padding: .55rem .7rem; text-align: left; vertical-align: top; }
+    th { background: #e2e8f0; }
+    a { color: #1e40af; }
+    a:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    .encadre { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1rem 1.25rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Politique de confidentialité de Correcty</h1>
+  <p class="maj">Dernière mise à jour : 28 novembre 2026. S'applique au site Correcty et à l'extension Correcty pour Microsoft Edge, Google Chrome, Opera et Mozilla Firefox.</p>
+
+  <div class="encadre">
+    <p><strong>En résumé :</strong> Correcty corrige les textes que vous écrivez. Pour cela, le texte est envoyé au serveur Correcty, qui le vérifie puis l'oublie immédiatement : <strong>aucun texte n'est enregistré</strong>, ni dans une base de données, ni dans un fichier, ni dans les journaux. Il n'y a ni publicité, ni pistage, ni revente de données.</p>
+  </div>
+
+  <h2>1. Ce que fait Correcty</h2>
+  <p>Correcty est un correcteur et un assistant de rédaction en français. L'extension de navigateur souligne les fautes dans les champs de texte des sites que vous visitez et propose, à la demande, une relecture et une reformulation par intelligence artificielle (IA).</p>
+
+  <h2>2. Données traitées et à quel moment</h2>
+  <table>
+    <thead><tr><th scope="col">Situation</th><th scope="col">Données envoyées</th><th scope="col">Destinataire</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Correction pendant la frappe (activée par défaut, désactivable globalement ou par site)</td>
+        <td>Le texte du champ de saisie que vous utilisez (publication, message, commentaire…)</td>
+        <td>Le serveur Correcty configuré dans l'extension. La vérification est faite sur ce serveur (logiciel libre LanguageTool) : <strong>aucun tiers</strong>.</td>
+      </tr>
+      <tr>
+        <td>« Relecture IA » ou « Reformuler » (uniquement sur votre clic)</td>
+        <td>Le texte du champ, et le mode de reformulation choisi</td>
+        <td>Le serveur Correcty, qui le transmet au fournisseur d'IA choisi par l'administrateur du serveur (actuellement via OpenRouter, avec l'option qui exclut les prestataires conservant ou réutilisant les données).</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Ne sont <strong>jamais</strong> lus : les champs de mot de passe, les champs d'une seule ligne (recherche, identifiants…), les éditeurs de code, les champs qui refusent les correcteurs, et les sites que vous avez mis en pause. Le texte d'un champ n'est lu que lorsque vous l'utilisez.</p>
+  <p>Ces textes peuvent contenir des informations personnelles (par exemple dans un message ou un courriel). Évitez de soumettre à la relecture IA ou à la reformulation des données sensibles (santé, situation de personnes accompagnées…).</p>
+
+  <h2>3. Ce que le serveur Correcty conserve</h2>
+  <p>Aucun texte. Les journaux techniques ne contiennent que des métadonnées : l'adresse appelée, le code de résultat, la durée de traitement et la <em>longueur</em> du texte (nombre de caractères), jamais son contenu.</p>
+  <p>Le fournisseur d'IA traite le texte selon ses propres conditions ; la configuration retenue exclut les prestataires qui le conservent ou l'utilisent pour entraîner des modèles.</p>
+
+  <h2>4. Données enregistrées dans votre navigateur</h2>
+  <ul>
+    <li>Vos réglages : adresse du serveur, token d'accès, langue, interrupteur de correction, liste des sites en pause.</li>
+    <li>Un identifiant d'installation aléatoire, envoyé au serveur pour répartir équitablement les quotas d'utilisation entre les postes. Il n'est relié à aucune identité.</li>
+  </ul>
+  <p>Ces données restent sur votre ordinateur et sont supprimées avec l'extension.</p>
+
+  <h2>5. Ce que Correcty ne fait pas</h2>
+  <ul>
+    <li>Pas de publicité, pas de mesure d'audience, pas de cookies, pas de pistage.</li>
+    <li>Pas de vente, de location ni de partage des données, en dehors de l'envoi au fournisseur d'IA décrit ci-dessus, et uniquement à votre demande.</li>
+    <li>Pas de lecture de l'historique de navigation ni du contenu des pages en dehors du champ de saisie que vous utilisez.</li>
+  </ul>
+
+  <h2>6. Sécurité</h2>
+  <p>Les échanges avec le serveur sont chiffrés (HTTPS). L'accès au serveur est protégé par un token. Le code source de Correcty est public, ce qui permet de vérifier ces engagements.</p>
+
+  <h2>7. Vos droits</h2>
+  <p>Correcty ne conservant aucun texte, il n'y a aucune donnée à consulter, rectifier ou supprimer côté serveur. Pour effacer les données locales, désinstallez l'extension ou réinitialisez ses options.</p>
+
+  <h2>8. Contact</h2>
+  <p>Pour toute question : <a href="https://github.com/PetitOursManu/Correcty/issues">page des demandes du projet Correcty</a> (code source : <a href="https://github.com/PetitOursManu/Correcty">github.com/PetitOursManu/Correcty</a>).</p>
+</main>
+</body>
+</html>

@@ -13,6 +13,7 @@ import { api } from "../commun/api";
 import type { InfoChamp } from "../commun/messages";
 import { actifSur, lireReglages, type Reglages } from "../commun/reglages";
 import { appelReformulation, appliquerDansChamp, lireChamp, ongletCible } from "./commun";
+import { AccesSites } from "./AccesSites";
 
 const MODES: ModeReformulation[] = ["corriger", "clair", "falc", "formel", "amical", "concis"];
 const boutonSecondaire =
@@ -145,6 +146,8 @@ export function Panneau() {
           Options
         </button>
       </header>
+
+      <AccesSites />
 
       {nonConfigure ? (
         <section className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950" role="status">

@@ -1,0 +1,35 @@
+# Archives de l'extension pour les boutiques, à chaque étiquette « extension-v<version> ».
+# Exemple : git tag extension-v1.0.1 && git push origin extension-v1.0.1
+name: Extension
+
+on:
+  push:
+    tags: ["extension-v*"]
+
+permissions:
+  contents: write # création de la publication GitHub
+
+jobs:
+  archives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -w extension
+      - name: Archives (Chromium, Firefox, sources)
+        run: npm run paquets -w extension
+      - name: Version de l'étiquette = version du manifeste
+        run: |
+          VERSION=$(node -p "require('./extension/public/manifest.json').version")
+          test "${GITHUB_REF_NAME}" = "extension-v${VERSION}" || { echo "Étiquette ${GITHUB_REF_NAME} ≠ manifeste ${VERSION}"; exit 1; }
+      - name: Publication GitHub avec les archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" extension/paquet/*.zip \
+            --title "Extension Correcty ${GITHUB_REF_NAME#extension-v}" \
+            --notes "Archives à téléverser sur les boutiques : voir docs/publication/README.md."

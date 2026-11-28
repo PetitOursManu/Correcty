@@ -121,6 +121,21 @@ export class Carte {
     this.placer(rect);
   }
 
+  /** Courte bulle d'information près d'un mot (fermée au bout de quelques secondes). */
+  info(texte: string, rect: DOMRect): void {
+    this.fermer();
+    const bulle = document.createElement("div");
+    bulle.className = "carte";
+    bulle.setAttribute("role", "status");
+    bulle.textContent = texte;
+    this.racine().appendChild(bulle);
+    this.element = bulle;
+    this.placer(rect);
+    setTimeout(() => {
+      if (this.element === bulle) this.fermer();
+    }, 6000);
+  }
+
   /** Sous le mot, ou au-dessus s'il n'y a pas la place ; jamais hors de l'écran. */
   private placer(rect: DOMRect): void {
     if (!this.element) return;

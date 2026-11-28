@@ -6,10 +6,20 @@ import type { ModeReformulation, ResultatReformulation } from "../../../web/src/
 import { api } from "../commun/api";
 import type { InfoChamp, MessageContenu, ReponseModification } from "../commun/messages";
 
-/** Onglet ciblé : celui passé en paramètre (?tab=, pour les tests), sinon l'onglet actif. */
+/**
+ * Onglet ciblé : l'onglet actif. Pour les tests, il peut être imposé par
+ * ?tab=<id> ou ?url=<motif d'adresse> (panneau ouvert dans un onglet).
+ */
 export async function ongletCible(): Promise<number | undefined> {
-  const force = new URLSearchParams(location.search).get("tab");
+  const parametres = new URLSearchParams(location.search);
+  const force = parametres.get("tab");
   if (force) return Number(force);
+  const motif = parametres.get("url");
+  if (motif) {
+    // Filtrage manuel : dans Firefox, tabs.query({ url }) exige la permission « tabs ».
+    const prefixe = motif.replace(/\*$/, "");
+    return (await chrome.tabs.query({})).find((t) => t.url?.startsWith(prefixe))?.id;
+  }
   const [onglet] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   return onglet?.id;
 }

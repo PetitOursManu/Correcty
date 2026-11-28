@@ -302,6 +302,23 @@ describe("API en mode dégradé", () => {
     }
   });
 
+  it("accepte chacun des tokens configurés, et plus un token retiré", async () => {
+    const RELECTEURS = "token-relecteurs-0123456789";
+    const avec = await demarrer(config({ APP_ACCESS_TOKEN: `${TOKEN},${RELECTEURS}` }), ltSimule(), null);
+    try {
+      expect((await avec.appeler("/check", { text: "abc" }, TOKEN)).status).toBe(200);
+      expect((await avec.appeler("/check", { text: "abc" }, RELECTEURS)).status).toBe(200);
+    } finally {
+      avec.serveur.close();
+    }
+    const sans = await demarrer(config({ APP_ACCESS_TOKEN: TOKEN }), ltSimule(), null);
+    try {
+      expect((await sans.appeler("/check", { text: "abc" }, RELECTEURS)).status).toBe(401);
+    } finally {
+      sans.serveur.close();
+    }
+  });
+
   it("freine le brute force du token : seuls les échecs d'authentification comptent", async () => {
     const { serveur, appeler } = await demarrer(config({ AUTH_FAILURES_PER_15_MIN: "3" }), ltSimule(), null);
     try {
@@ -336,6 +353,13 @@ describe("configuration", () => {
 
   it("n'affiche jamais la valeur des variables dans les erreurs de configuration", () => {
     expect(() => loadConfig({ APP_ACCESS_TOKEN: "secret-123" })).toThrow(expect.not.stringContaining("secret-123"));
+  });
+
+  it("accepte plusieurs tokens séparés par des virgules (ex. token temporaire pour les relecteurs)", () => {
+    const c = loadConfig({ APP_ACCESS_TOKEN: ` ${TOKEN} , token-relecteurs-0123456789 ,` });
+    expect(c.APP_ACCESS_TOKEN).toEqual([TOKEN, "token-relecteurs-0123456789"]);
+    expect(() => loadConfig({ APP_ACCESS_TOKEN: `${TOKEN},court` })).toThrow(/16 caractères/);
+    expect(() => loadConfig({ APP_ACCESS_TOKEN: " , " })).toThrow(/APP_ACCESS_TOKEN/);
   });
 
   it("accepte LLM_EFFORT=none et refuse une valeur inconnue", () => {

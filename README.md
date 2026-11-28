@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" width="128" height="128" alt="Logo de Correcty : un C blanc et une coche verte sur fond bleu marine">
+</p>
+
 # Correcty
 
 Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé pour relire les textes de communication d'un établissement : publications sur les réseaux sociaux, articles de magazine, documents internes.
@@ -17,7 +21,7 @@ Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé p
 5. [Choisir un fournisseur LLM](#choisir-un-fournisseur-llm)
 6. [Déploiement sur Coolify](#déploiement-sur-coolify)
 7. [Activer les n-grammes](#activer-les-n-grammes)
-8. [Extension navigateur (Edge, Chrome)](#extension-navigateur-edge-chrome)
+8. [Extension navigateur (Edge, Chrome, Opera, Firefox)](#extension-navigateur-edge-chrome-opera-firefox)
 9. [Sécurité](#sécurité)
 10. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
 11. [API](#api)
@@ -134,7 +138,7 @@ Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles 
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `APP_ACCESS_TOKEN` | *(obligatoire)* | Token d'accès à l'interface et à l'API (16 caractères minimum, 32+ conseillés). L'application refuse de démarrer sans lui. |
+| `APP_ACCESS_TOKEN` | *(obligatoire)* | Token d'accès à l'interface, à l'API et à l'extension (16 caractères minimum, 32+ conseillés). Plusieurs tokens possibles, séparés par des virgules (ex. un token temporaire pour les relecteurs des boutiques, à retirer ensuite). L'application refuse de démarrer sans token valide. |
 | `LANGUAGETOOL_URL` | `http://languagetool:8010` | Adresse interne de LanguageTool. |
 | `LANGUAGETOOL_TIMEOUT_MS` | `15000` | Délai maximal d'une vérification. |
 | `MAX_TEXT_LENGTH` | `10000` | Nombre maximal de caractères par texte. |
@@ -258,7 +262,7 @@ Les n-grammes permettent à LanguageTool de détecter davantage de **confusions 
 
 ---
 
-## Extension navigateur (Edge, Chrome)
+## Extension navigateur (Edge, Chrome, Opera, Firefox)
 
 L'extension apporte Correcty **dans tous les champs de texte du web** (Facebook, LinkedIn, webmails, WordPress, formulaires…).
 
@@ -281,34 +285,37 @@ L'extension apporte Correcty **dans tous les champs de texte du web** (Facebook,
 
 ```bash
 npm install
-npm run build -w extension      # produit extension/dist
+npm run build -w extension      # produit extension/dist (Chromium) et extension/dist-firefox
 ```
 
-Puis `edge://extensions` (ou `chrome://extensions`) → activer le **mode développeur** → **Charger l'extension décompressée** → dossier `extension/dist`. Ouvrez les **options** de l'extension et saisissez l'adresse du serveur et le token.
+Puis `edge://extensions` (ou `chrome://extensions`, `opera://extensions`) → activer le **mode développeur** → **Charger l'extension décompressée** → dossier `extension/dist`. Ouvrez les **options** de l'extension et saisissez l'adresse du serveur et le token.
 
-### Déployer sur les postes de l'établissement (GPO)
+### Distribuer l'extension : boutiques officielles
 
-1. **Empaqueter** (sur un poste Windows avec Node.js) :
-   ```bash
-   npm run pack -w extension
-   ```
-   Cela produit :
-   - `web/public/extension/correcty.crx` (paquet signé) et `updates.xml`, **servis par votre serveur Correcty** à `https://correcty.example.org/extension/…` après commit et redéploiement ;
-   - `extension/paquet/strategie-correcty.reg` : modèle de registre prêt à l'emploi (installation forcée + préconfiguration) ;
-   - `extension/paquet/correcty-<version>.zip` : archive pour une éventuelle publication sur Edge Add-ons / Chrome Web Store.
+| Boutique | Navigateurs couverts | Coût |
+|---|---|---|
+| **Chrome Web Store** | Chrome, **Edge**, **Opera** (via son module « Install Chrome Extensions », Opera 136+), Brave | 5 $ une fois |
+| **Edge Add-ons** | Edge (installation native) | gratuit |
+| **addons.mozilla.org** | Firefox 149+ | gratuit |
 
-   Au premier empaquetage, une **clé de signature** est créée (`extension/cle-extension.pem`). Elle fixe l'**identifiant** de l'extension : **sauvegardez-la** (coffre de mots de passe) et ne la publiez jamais (elle est ignorée par git et par Docker). La perdre changerait l'identifiant, donc la GPO.
+Les archives se préparent en une commande (après commit) :
 
-2. **Stratégie d'installation forcée** : dans les modèles d'administration Microsoft Edge (et Google Chrome si utilisé) → *Extensions* → « Contrôler les extensions installées silencieusement » (`ExtensionInstallForcelist`), ajouter la valeur affichée par `npm run pack` :
-   ```
-   <identifiant>;https://correcty.example.org/extension/updates.xml
-   ```
-3. **Préconfiguration** (facultatif mais recommandé : rien à saisir sur les postes) : clés de registre
-   `HKLM\SOFTWARE\Policies\Microsoft\Edge\3rdparty\extensions\<identifiant>\policy` (et `…\Google\Chrome\…`), valeurs chaîne `serveur`, `token`, `langue`. Le fichier `strategie-correcty.reg` les contient : complétez le token, puis déployez-le par GPO (Préférences → Registre). Les valeurs ainsi imposées apparaissent verrouillées dans les options de l'extension.
+```bash
+npm run paquets -w extension
+# → extension/paquet/correcty-chromium-<version>.zip  (Chrome Web Store et Edge Add-ons)
+# → extension/paquet/correcty-firefox-<version>.zip   (AMO)
+# → extension/paquet/correcty-sources-<version>.zip   (code source demandé par AMO)
+```
 
-> Edge et Chrome n'acceptent l'installation forcée d'une extension hors boutique que sur des postes **joints à un domaine** (ou gérés par MDM). Pour des postes hors domaine, publiez l'archive `.zip` sur Edge Add-ons ou le Chrome Web Store en visibilité « non répertoriée ».
+Tout le dossier de publication (textes de la fiche, justification des permissions, déclaration des données, instructions pour les relecteurs, captures 1280×800, vignette, pas à pas par boutique) est dans [docs/publication/README.md](docs/publication/README.md).
 
-**Mettre à jour l'extension** : augmentez `version` dans `extension/public/manifest.json`, relancez `npm run pack -w extension`, commitez `web/public/extension/` et redéployez Correcty. Les navigateurs récupèrent la nouvelle version d'eux-mêmes (vérification périodique de `updates.xml`).
+Pour la **relecture par les boutiques**, ajoutez un token temporaire à `APP_ACCESS_TOKEN` (plusieurs tokens séparés par des virgules), donnez-le aux relecteurs, puis retirez-le une fois l'extension acceptée.
+
+### Firefox
+
+Même code que pour Edge/Chrome, construit dans `extension/dist-firefox` avec un manifeste adapté : script d'arrière-plan au lieu du service worker, barre latérale native (`sidebar_action`), identifiant `correcty@example.org` et déclaration des données transmises (contenu des champs, communications personnelles) affichée par Firefox à l'installation. Pour l'essayer : `about:debugging` → « Ce Firefox » → « Charger un module complémentaire temporaire » → `extension/dist-firefox/manifest.json`.
+
+Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que depuis son interface ; le lien « ✨ Relecture IA » de la carte invite donc à cliquer sur l'icône Correcty de la barre d'outils.
 
 ---
 
@@ -430,7 +437,7 @@ Couverture des tests :
 - adaptateurs LLM simulés (OpenRouter, compatible OpenAI, Anthropic) : paramètres envoyés, refus, réponses tronquées, traduction des erreurs ;
 - routes de l'API de bout en bout : authentification, validation, mode dégradé, limitation de débit (par poste, anti brute-force), **absence de texte dans les journaux** ;
 - frontend : recalcul des offsets après acceptation, frappe, collage ou réponse arrivée en retard ;
-- extension (DOM simulé) : correspondance texte ↔ nœuds des éditeurs riches, détection et exclusion des champs, réglages GPO, cycle de vérification en direct (anti-rebond, réponses tardives, Ignorer).
+- extension (DOM simulé) : correspondance texte ↔ nœuds des éditeurs riches, détection et exclusion des champs, réglages, manifestes par navigateur, cycle de vérification en direct (anti-rebond, réponses tardives, Ignorer).
 
 **Tests de bout en bout de l'extension**, dans le vrai Microsoft Edge (headless) : soulignement dans un textarea, une zone éditable et un éditeur « contrôlé » façon Facebook, carte de suggestion, Ignorer, pause par site, panneau IA (relecture et reformulation appliquées dans le champ). Prérequis : Edge installé et LanguageTool sur `localhost:8010` ; les tests IA sont sautés si le LLM n'est pas configuré dans `.env`.
 
@@ -449,7 +456,7 @@ npm run e2e -w extension    # construit une version de test, puis lance Edge
 | « Crédit ou quota épuisé » | Rechargez le crédit du fournisseur (OpenRouter : erreur 402). |
 | « Modèle ou paramètres invalides » | `LLM_MODEL` inconnu du fournisseur, ou `LLM_EFFORT` non pris en charge par ce modèle : videz `LLM_EFFORT`. |
 | L'extension ne souligne rien | Options de l'extension → « Tester la connexion ». Vérifiez aussi que le site n'est pas en pause (panneau) et que le champ n'est pas exclu (une ligne, `data-gramm="false"`…). Après un token refusé, l'extension cesse d'appeler le serveur jusqu'à la correction du token (pour ne pas bloquer toute l'IP par l'anti brute-force). |
-| L'extension ne s'installe pas par GPO | Poste non joint au domaine (installation hors boutique refusée), identifiant différent de celui de la clé (`npm run pack` l'affiche), ou `updates.xml` injoignable depuis le poste. Voir `edge://policy` et `edge://extensions`. |
+| Firefox : rien n'est souligné | Firefox 149 ou plus récent requis. Vérifiez dans `about:addons` → Correcty → Permissions que l'accès à tous les sites est accordé (les options de l'extension proposent aussi un bouton « Autoriser l'accès aux sites »). |
 | Vérifications lentes (≈ 1 s) | Le cache de pipelines LanguageTool doit être actif : `langtool_pipelineCaching: "true"` (déjà configuré). Sans lui, LanguageTool recharge ses dictionnaires à chaque requête. |
 | L'application ne démarre pas | Lisez la première ligne des journaux : la configuration invalide est détaillée (nom de la variable, jamais sa valeur). |
 | Changer le token | Modifiez `APP_ACCESS_TOKEN` et redéployez ; les utilisateurs devront saisir le nouveau token. |

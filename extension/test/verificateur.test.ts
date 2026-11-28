@@ -136,6 +136,22 @@ describe("Verificateur", () => {
     expect(v.erreurs).toEqual([]);
   });
 
+  it("recale ses positions si le champ a changé sans évènement (clic juste après « Accepter »)", async () => {
+    const v = nouveau();
+    taper(v, "Je suis aller au marché. Les enfant mange.");
+    await vi.advanceTimersByTimeAsync(DELAI_VERIFICATION_MS);
+    // Le champ change (correction appliquée) avant que le vérificateur n'ait recalé ses positions.
+    zone.value = "Je suis allé au marché. Les enfant mange.";
+    const position = zone.value.indexOf("enfant") + 2;
+    const erreur = v.erreurA(position)!;
+    expect(zone.value.slice(erreur.offset, erreur.offset + erreur.length)).toBe("enfant");
+    // « Ignorer » mémorise donc le bon passage : il ne revient pas à la vérification suivante.
+    v.ignorer(erreur);
+    taper(v, zone.value + " Merci.");
+    await vi.advanceTimersByTimeAsync(DELAI_VERIFICATION_MS);
+    expect(passages(v)).not.toContain("enfant");
+  });
+
   it("n'envoie rien pour un texte vide ou trop long", async () => {
     contexte.longueurMax = () => 20;
     const v = nouveau();

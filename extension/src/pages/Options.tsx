@@ -7,6 +7,7 @@ import { Logo } from "../../../web/src/components/Logo";
 import type { ConfigApp } from "../../../web/src/types";
 import { api } from "../commun/api";
 import { lireReglages, normaliserServeur, type CleGereable, type Reglages } from "../commun/reglages";
+import { AccesSites } from "./AccesSites";
 
 const champ =
   "w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:bg-slate-100 disabled:text-slate-600";
@@ -62,6 +63,8 @@ export function Options() {
         <Logo />
         <h1 className="text-2xl font-semibold">Options de Correcty</h1>
       </div>
+
+      <AccesSites />
 
       <form onSubmit={(e) => void enregistrer(e)} className="space-y-5">
         <div>
@@ -177,6 +180,11 @@ export function Options() {
           {test && <p>{test}</p>}
         </div>
       </form>
+      <p className="mt-8 text-sm text-slate-700">
+        <a className="text-blue-800 underline" href={`${reglages.serveur}/confidentialite`} target="_blank" rel="noreferrer">
+          Politique de confidentialité
+        </a>
+      </p>
     </main>
   );
 }
