@@ -10,7 +10,7 @@ import express from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
-import { ID_COMPLEMENT_WORD, manifesteWord } from "../src/office.js";
+import { ID_COMPLEMENT_OUTLOOK, ID_COMPLEMENT_WORD, manifesteOutlook, manifesteWord } from "../src/office.js";
 import type { LanguageToolClient } from "../src/services/languagetool.js";
 import { createServiceLlm } from "../src/services/llm/index.js";
 import { servirFrontend } from "../src/static.js";
@@ -75,6 +75,29 @@ describe("manifeste Word", () => {
   });
 });
 
+describe("manifeste Outlook", () => {
+  const xml = manifesteOutlook("https://correcty.example.org");
+
+  it("déclare un complément de messagerie, en rédaction seulement", () => {
+    expect(xml).toContain('xsi:type="MailApp"');
+    expect(xml).toContain(`<Id>${ID_COMPLEMENT_OUTLOOK}</Id>`);
+    expect(ID_COMPLEMENT_OUTLOOK).not.toBe(ID_COMPLEMENT_WORD);
+    expect(xml).toContain('<Set Name="Mailbox" MinVersion="1.3"/>');
+    expect(xml).toContain('<Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>');
+    expect(xml).toContain('ExtensionPoint xsi:type="MessageComposeCommandSurface"');
+    expect(xml).toContain("<Permissions>ReadWriteItem</Permissions>");
+  });
+
+  it("ouvre le même panneau, sur le serveur donné", () => {
+    expect(xml).toContain('<SourceLocation DefaultValue="https://correcty.example.org/office/"/>');
+    expect(xml).toContain("https://correcty.example.org/office/icone-128.png");
+    const resids = [...xml.matchAll(/resid="([^"]+)"/g)].map((m) => m[1]);
+    for (const id of new Set(resids)) expect(xml).toContain(`id="${id}"`);
+    const description = /<Description DefaultValue="([^"]+)"/.exec(xml)?.[1] ?? "";
+    expect(description.length).toBeLessThanOrEqual(250);
+  });
+});
+
 describe("routes du complément", () => {
   let ctx: Awaited<ReturnType<typeof ecouter>>;
   let dossier: string;
@@ -107,6 +130,13 @@ describe("routes du complément", () => {
   it("utilise le protocole transmis par le proxy (Traefik)", async () => {
     const r = await fetch(`${ctx.url}/office/manifeste-word.xml`, { headers: { "X-Forwarded-Proto": "https" } });
     expect(await r.text()).toContain(`DefaultValue="https://127.0.0.1:${ctx.port}/office/"`);
+  });
+
+  it("sert aussi le manifeste Outlook", async () => {
+    const r = await fetch(`${ctx.url}/office/manifeste-outlook.xml`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toContain("correcty-outlook.xml");
+    expect(await r.text()).toContain('xsi:type="MailApp"');
   });
 
   it("refuse un en-tête Host suspect", async () => {

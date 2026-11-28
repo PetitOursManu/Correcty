@@ -324,9 +324,9 @@ Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que d
 
 ## Complément Office (Word, Outlook)
 
-> En cours de développement : Word est pris en charge (correction et IA) ; Outlook arrive dans une prochaine version.
+> Word et Outlook sont pris en charge (correction, dictionnaire personnel et IA).
 
-Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral relié à votre serveur. Le complément est servi par le serveur Correcty lui-même (`/office/`) : rien à héberger en plus, aucune adresse écrite dans le dépôt.
+Un bouton **Correcty** dans l'onglet Accueil de Word (et dans le ruban de rédaction d'un mail dans Outlook) ouvre un panneau latéral relié à votre serveur. Le complément est servi par le serveur Correcty lui-même (`/office/`) : rien à héberger en plus, aucune adresse écrite dans le dépôt.
 
 **Correction dans Word** (sans IA, LanguageTool seulement) :
 
@@ -343,9 +343,16 @@ Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral r
 - **Relecture IA** des paragraphes touchés par la sélection, ou de tout le document si rien n'est sélectionné (dans la limite de `MAX_TEXT_LENGTH`) : fautes d'accord difficiles et suggestions de style, en plus de LanguageTool. « Accepter » remplace le passage dans le document ; les suggestions suivantes restent à jour.
 - **Reformulation** de la sélection (Corriger, Plus clair, FALC, Formel, Amical, Concis) : comparaison avant/après, puis « Remplacer la sélection ». Le remplacement est refusé si la sélection a changé entre-temps. La mise en forme à l'intérieur du passage (gras, liens) n'est pas conservée.
 
+**Outlook** (mail en cours de rédaction : nouveau, réponse, transfert) : le bouton **Correcty** du ruban de rédaction ouvre le même panneau.
+
+- **Correction** : le mail est vérifié à l'ouverture du panneau ; les fautes sont listées dans le panneau (Outlook ne permet pas de souligner dans le texte). « Accepter » corrige le mot dans le mail en conservant la mise en forme (gras, liens, signature, images) ; un mot coupé par la mise en forme (moitié en gras) se corrige à la main. Outlook ne signale pas les modifications du mail : bouton « Revérifier ». L'historique d'une réponse ou d'un transfert n'est ni vérifié ni modifié.
+- **IA** : relecture IA du mail et reformulation de la sélection, comme dans Word.
+- **Dictionnaire personnel** : le même que dans Word (même poste).
+- Compatibilité : Outlook 2016 et suivants, Outlook sur le web et nouvel Outlook (ensemble d'API *Mailbox 1.3*). Les compléments Outlook nécessitent une boîte Microsoft 365 / Outlook.com ou un serveur Exchange 2016 et suivants. Le nouvel Outlook ne prend pas en charge toutes les boîtes Exchange hébergées en interne : en cas de doute, essayez d'abord Outlook classique ou Outlook sur le web.
+
 Pour ne pas voir les mêmes fautes soulignées deux fois (par Word et par Correcty), vous pouvez désactiver la vérification de Word : *Fichier → Options → Vérification* → décocher « Vérifier l'orthographe au cours de la frappe » et « Marquer les erreurs grammaticales au cours de la frappe ».
 
-- **Manifeste** (fichier d'installation) : `https://<votre-serveur>/office/manifeste-word.xml`, généré avec l'adresse du serveur (ou `PUBLIC_URL`).
+- **Manifestes** (fichiers d'installation) : `https://<votre-serveur>/office/manifeste-word.xml` et `…/office/manifeste-outlook.xml`, générés avec l'adresse du serveur (ou `PUBLIC_URL`).
 - **Token** : saisi une fois dans le panneau, mémorisé sur le poste ; « Se déconnecter » l'efface. Chaque poste a son propre quota (comme l'extension).
 - **Sécurité** : seules les pages `/office/` peuvent être affichées dans Office (domaines de Microsoft) et charger `office.js` depuis le CDN de Microsoft ; le reste du site garde ses protections habituelles.
 
@@ -362,6 +369,8 @@ New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Nam
 ```
 
 Au prochain démarrage de Word, le bouton Correcty apparaît dans l'onglet Accueil. Pour le retirer : supprimez la valeur `Correcty` de cette clé.
+
+**Outlook** (manifeste : `https://<votre-serveur>/office/manifeste-outlook.xml`) : nouvel Outlook ou Outlook sur le web → *Applications* (ou *Obtenir des compléments*) → *Mes compléments* → *Ajouter un complément personnalisé* → *Ajouter à partir du fichier* (raccourci : [aka.ms/olksideload](https://aka.ms/olksideload)). Outlook classique : *Fichier → Gérer les compléments* ouvre la même page. Le complément est lié à votre boîte aux lettres : il apparaît ensuite dans tous vos Outlook. Avec un serveur Exchange interne, l'ajout de compléments personnels peut avoir été désactivé par l'administrateur.
 
 **Après une mise à jour du complément** (nouvelle version du manifeste) : téléchargez à nouveau le manifeste au même endroit. Si Word affiche encore l'ancienne version, fermez Word et videz son cache des compléments (`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`).
 

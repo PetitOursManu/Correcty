@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { SuggestionsPanel } from "../components/SuggestionsPanel";
+import { MonDictionnaire } from "./MonDictionnaire";
 import { useCorrectionWord } from "./useCorrectionWord";
 
 const bouton =
@@ -93,31 +94,7 @@ export function CorrectionWord({ maxTextLength, tokenRefuse }: { maxTextLength: 
         }}
       />
 
-      <details className="text-slate-700">
-        <summary className="cursor-pointer font-medium">Mon dictionnaire ({dictionnaire.length})</summary>
-        <p className="mt-1 text-xs text-slate-600">
-          Mots qui ne sont plus signalés comme fautes d'orthographe. Ils sont conservés sur ce poste uniquement.
-        </p>
-        {dictionnaire.length === 0 ? (
-          <p className="mt-1">Aucun mot. Utilisez « Ajouter au dictionnaire » sur une suggestion.</p>
-        ) : (
-          <ul className="mt-1 space-y-1">
-            {dictionnaire.map((mot) => (
-              <li key={mot} className="flex items-center justify-between gap-2">
-                <span>{mot}</span>
-                <button
-                  type="button"
-                  className="text-blue-800 underline"
-                  onClick={() => retirerDuDictionnaire(mot)}
-                  aria-label={`Retirer « ${mot} » du dictionnaire`}
-                >
-                  Retirer
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+      <MonDictionnaire mots={dictionnaire} onRetirer={retirerDuDictionnaire} />
     </div>
   );
 }

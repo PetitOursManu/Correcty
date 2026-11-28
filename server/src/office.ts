@@ -8,7 +8,7 @@
  * - Le manifeste est généré à la demande avec l'adresse publique du serveur :
  *   aucune adresse n'est écrite en dur dans le dépôt.
  */
-import { Router, type Request, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import type { Config } from "./config.js";
 
 /** Identifiant du complément Word (fixe : Office s'en sert pour reconnaître le complément). */
@@ -184,18 +184,123 @@ ${TEXTES_CARTE.map(([id, texte]) => `        <bt:String id="${id}" DefaultValue=
 `;
 }
 
-/** Routes du complément : manifeste à télécharger. */
+/** Identifiant du complément Outlook (distinct de celui de Word : autre type de complément). */
+export const ID_COMPLEMENT_OUTLOOK = "37914ca6-518e-488d-9d29-2f432827a35e";
+
+/**
+ * Manifeste XML du complément Outlook : bouton dans le ruban de rédaction d'un
+ * mail, qui ouvre le même panneau (/office/). Mailbox 1.3 : lecture et écriture
+ * du corps du mail (Outlook 2016 et suivants, Outlook sur le web, nouvel Outlook).
+ */
+export function manifesteOutlook(adresse: string): string {
+  const base = xml(adresse.replace(/\/+$/, ""));
+  const icone = (taille: number) => `${base}/office/icone-${taille}.png`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0" xsi:type="MailApp">
+  <Id>${ID_COMPLEMENT_OUTLOOK}</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Correcty</ProviderName>
+  <DefaultLocale>fr-FR</DefaultLocale>
+  <DisplayName DefaultValue="Correcty"/>
+  <Description DefaultValue="Correcteur et assistant de rédaction en français pour vos mails : orthographe, grammaire, relecture IA et reformulation, sur votre serveur Correcty."/>
+  <IconUrl DefaultValue="${icone(64)}"/>
+  <HighResolutionIconUrl DefaultValue="${icone(128)}"/>
+  <SupportUrl DefaultValue="${DEPOT}/issues"/>
+  <AppDomains>
+    <AppDomain>${base}</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.3"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemEdit">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="${base}/office/"/>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  </Rule>
+  <DisableEntityHighlighting>false</DisableEntityHighlighting>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Requirements>
+      <bt:Sets DefaultMinVersion="1.3">
+        <bt:Set Name="Mailbox"/>
+      </bt:Sets>
+    </Requirements>
+    <Hosts>
+      <Host xsi:type="MailHost">
+        <DesktopFormFactor>
+          <FunctionFile resid="Url.Commandes"/>
+          <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+            <OfficeTab id="TabDefault">
+              <Group id="Correcty.Groupe">
+                <Label resid="Groupe.Libelle"/>
+                <Control xsi:type="Button" id="Correcty.Panneau">
+                  <Label resid="Bouton.Libelle"/>
+                  <Supertip>
+                    <Title resid="Bouton.Libelle"/>
+                    <Description resid="Bouton.Description"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icone.16"/>
+                    <bt:Image size="32" resid="Icone.32"/>
+                    <bt:Image size="80" resid="Icone.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <SourceLocation resid="Url.Panneau"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icone.16" DefaultValue="${icone(16)}"/>
+        <bt:Image id="Icone.32" DefaultValue="${icone(32)}"/>
+        <bt:Image id="Icone.80" DefaultValue="${icone(80)}"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Url.Commandes" DefaultValue="${base}/office/commandes.html"/>
+        <bt:Url id="Url.Panneau" DefaultValue="${base}/office/"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Groupe.Libelle" DefaultValue="Correcty"/>
+        <bt:String id="Bouton.Libelle" DefaultValue="Correcty"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="Bouton.Description" DefaultValue="Ouvre le panneau Correcty : correction, relecture IA et reformulation du mail."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
+`;
+}
+
+/** Routes du complément : manifestes à télécharger (Word et Outlook). */
 export function officeRouter(config: Config): Router {
   const routeur = Router();
-  routeur.get("/manifeste-word.xml", (req, res) => {
+  const servir = (fichier: string, generer: (adresse: string) => string) => (req: Request, res: Response) => {
     const adresse = adressePublique(config, req);
     if (!adresse) {
       res.status(400).type("text/plain").send("Adresse du serveur introuvable : renseignez PUBLIC_URL.");
       return;
     }
     res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Content-Disposition", 'attachment; filename="correcty-word.xml"');
-    res.type("application/xml").send(manifesteWord(adresse));
-  });
+    res.setHeader("Content-Disposition", `attachment; filename="${fichier}"`);
+    res.type("application/xml").send(generer(adresse));
+  };
+  routeur.get("/manifeste-word.xml", servir("correcty-word.xml", manifesteWord));
+  routeur.get("/manifeste-outlook.xml", servir("correcty-outlook.xml", manifesteOutlook));
   return routeur;
 }
