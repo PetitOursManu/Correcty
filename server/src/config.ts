@@ -69,7 +69,8 @@ const schema = z.object({
   // Plafond de tokens générés (réflexion comprise chez certains modèles).
   LLM_MAX_TOKENS: entier(16000),
   // Profondeur de raisonnement, transmise seulement si renseignée (tous les modèles ne l'acceptent pas).
-  LLM_EFFORT: texteOptionnel.pipe(z.enum(["low", "medium", "high", "xhigh", "max"]).optional()),
+  // « none » coupe le raisonnement : beaucoup plus rapide sur les modèles qui le permettent (ex. DeepSeek).
+  LLM_EFFORT: texteOptionnel.pipe(z.enum(["none", "low", "medium", "high", "xhigh", "max"]).optional()),
   // OpenRouter : « deny » n'envoie les textes qu'aux fournisseurs qui ne les conservent pas.
   OPENROUTER_DATA_COLLECTION: z.enum(["allow", "deny"]).default("deny"),
 });

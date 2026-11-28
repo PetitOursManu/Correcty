@@ -31,7 +31,9 @@ export function creerFournisseur(config: Config): FournisseurLlm | null {
         apiKey: config.LLM_API_KEY,
         baseUrl: config.LLM_BASE_URL,
         timeoutMs: config.LLM_TIMEOUT_MS,
-        effort: config.LLM_EFFORT,
+        // Certains modèles Claude refusent de désactiver leur raisonnement (erreur 400) :
+        // « none » est donc ramené au niveau le plus bas accepté partout.
+        effort: config.LLM_EFFORT === "none" ? "low" : config.LLM_EFFORT,
       });
     case "openrouter":
     case "openai-compatible":

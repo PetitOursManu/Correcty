@@ -147,7 +147,7 @@ Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles 
 | `LLM_BASE_URL` | *(vide)* | URL de l'API. Obligatoire pour `openai-compatible`. |
 | `LLM_TIMEOUT_MS` | `60000` | Délai maximal d'un appel au LLM. |
 | `LLM_MAX_TOKENS` | `16000` | Plafond de tokens générés par réponse. |
-| `LLM_EFFORT` | *(vide)* | Profondeur de raisonnement (`low` à `max`), transmise seulement si renseignée. `low` suffit pour reformuler. |
+| `LLM_EFFORT` | *(vide)* | Raisonnement du modèle : `none` (coupé), `low` à `max`, transmis seulement si renseigné. `none` accélère fortement les modèles qui raisonnent longuement ; avec `anthropic`, il équivaut à `low`. |
 | `OPENROUTER_DATA_COLLECTION` | `deny` | OpenRouter : `deny` n'utilise que les fournisseurs qui ne conservent pas les textes. |
 
 Si `ENABLE_LLM=true` mais que la configuration LLM est incomplète (pas de modèle, pas de clé…), l'application **démarre quand même** en correction seule, l'indique dans l'interface et dans `/api/health`.
@@ -156,17 +156,33 @@ Si `ENABLE_LLM=true` mais que la configuration LLM est incomplète (pas de modè
 
 ## Choisir un fournisseur LLM
 
-### OpenRouter (accès à de nombreux modèles avec une seule clé)
+### OpenRouter (accès à de nombreux modèles avec une seule clé) : configuration recommandée
 
 ```env
 ENABLE_LLM=true
 LLM_PROVIDER=openrouter
 LLM_API_KEY=sk-or-v1-...
-LLM_MODEL=anthropic/claude-opus-5-5     # ou mistralai/..., openai/..., etc.
+LLM_MODEL=deepseek/deepseek-v4.1-flash
+LLM_EFFORT=none
 OPENROUTER_DATA_COLLECTION=deny
 ```
 
 Conseil : créez une clé dédiée à Correcty avec un **plafond de crédit** dans le tableau de bord OpenRouter.
+
+#### Quel modèle ? Mesures sur les cas de Correcty (novembre 2026)
+
+Relecture IA d'un texte de 20 phrases (15 fautes d'accord, 5 phrases correctes), correction d'un paragraphe et passage en FALC d'une annonce, via OpenRouter, avec les prompts de Correcty :
+
+| Modèle (`LLM_MODEL`) | `LLM_EFFORT` | Relecture IA | Corriger | FALC | Remarques |
+|---|---|---|---|---|---|
+| `deepseek/deepseek-v4.1-flash` | `none` | **≈ 3 s** | **≈ 0,6 s** | **≈ 0,7 s** | 15/15 accords, 0 fausse alerte ; FALC correct mais peu pédagogique |
+| `openai/gpt-6.1-terra` | `low` | ≈ 5 à 7 s | ≈ 1,2 s | ≈ 2 s | Très fidèle, bon FALC |
+| `anthropic/claude-haiku-5.5` | *(vide)* | ≈ 13 à 16 s | ≈ 1 s | ≈ 4 s | Meilleur FALC (explique les mots difficiles) ; trouve 0/3 accords difficiles sans raisonnement |
+| `openai/gpt-6-luna` | *(vide)* | ≈ 17 s | ≈ 2 s | ≈ 6 s | FALC faible |
+| `deepseek/deepseek-v4.1-flash` | *(vide)* | ≈ 35 s | – | – | ~10 000 tokens de raisonnement caché pour cette tâche |
+| `mistralai/mistral-small-2603` | *(vide)* | ≈ 5 s | ≈ 0,9 s | ≈ 1,3 s | A ajouté du contenu inventé en FALC : déconseillé |
+
+La lenteur de certains modèles ne vient pas de la lecture ni de l'écriture (300 à 400 tokens/s), mais de leur **raisonnement caché** avant la réponse : `LLM_EFFORT=none` le coupe. Les latences varient selon la charge des hébergeurs ; refaites un essai après tout changement de modèle.
 
 ### Modèle auto-hébergé (Ollama, vLLM, LocalAI…) : aucun texte ne quitte le serveur
 

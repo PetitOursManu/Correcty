@@ -293,6 +293,12 @@ describe("configuration", () => {
     expect(() => loadConfig({ APP_ACCESS_TOKEN: "secret-123" })).toThrow(expect.not.stringContaining("secret-123"));
   });
 
+  it("accepte LLM_EFFORT=none et refuse une valeur inconnue", () => {
+    expect(loadConfig({ APP_ACCESS_TOKEN: TOKEN, LLM_EFFORT: "none" }).LLM_EFFORT).toBe("none");
+    expect(loadConfig({ APP_ACCESS_TOKEN: TOKEN, LLM_EFFORT: "" }).LLM_EFFORT).toBeUndefined();
+    expect(() => loadConfig({ APP_ACCESS_TOKEN: TOKEN, LLM_EFFORT: "turbo" })).toThrow(/LLM_EFFORT/);
+  });
+
   it("applique les valeurs par défaut du cahier des charges", () => {
     const c = loadConfig({ APP_ACCESS_TOKEN: TOKEN });
     expect(c).toMatchObject({

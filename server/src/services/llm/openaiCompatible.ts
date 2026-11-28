@@ -71,7 +71,8 @@ export function createOpenAiCompatible(options: OptionsOpenAiCompatible): Fourni
       if (estOpenRouter) {
         // Paramètres propres à OpenRouter (routage et raisonnement unifiés).
         corps.provider = { data_collection: options.dataCollection ?? "deny" };
-        if (options.effort) corps.reasoning = { effort: options.effort };
+        if (options.effort === "none") corps.reasoning = { enabled: false };
+        else if (options.effort) corps.reasoning = { effort: options.effort };
       } else if (options.effort) {
         corps.reasoning_effort = options.effort;
       }

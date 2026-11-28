@@ -50,6 +50,34 @@ describe("adaptateur OpenRouter / compatible OpenAI", () => {
     });
   });
 
+  it("coupe le raisonnement avec l'effort « none » (OpenRouter)", async () => {
+    const { create, client } = clientOpenAi(() => completion("ok"));
+    const llm = createOpenAiCompatible({
+      nom: "openrouter",
+      modele: "deepseek/deepseek-v4.1-flash",
+      baseUrl: URL_OPENROUTER,
+      timeoutMs: 1000,
+      effort: "none",
+      client,
+    });
+    await llm.complete(REQUETE);
+    expect(create.mock.calls[0]![0].reasoning).toEqual({ enabled: false });
+  });
+
+  it("transmet « none » tel quel à un service compatible OpenAI", async () => {
+    const { create, client } = clientOpenAi(() => completion("ok"));
+    const llm = createOpenAiCompatible({
+      nom: "openai-compatible",
+      modele: "m",
+      baseUrl: "http://ollama:11434/v1",
+      timeoutMs: 1000,
+      effort: "none",
+      client,
+    });
+    await llm.complete(REQUETE);
+    expect(create.mock.calls[0]![0].reasoning_effort).toBe("none");
+  });
+
   it("n'envoie pas les paramètres propres à OpenRouter à un autre service", async () => {
     const { create, client } = clientOpenAi(() => completion("ok"));
     const llm = createOpenAiCompatible({
