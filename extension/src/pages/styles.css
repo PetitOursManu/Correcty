@@ -1,0 +1,4 @@
+/* Styles du site Correcty (Tailwind + typographie de l'éditeur), réutilisés par l'extension. */
+@import "../../../web/src/index.css";
+@source "../../../web/src";
+@source "./";

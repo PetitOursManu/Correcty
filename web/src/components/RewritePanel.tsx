@@ -14,12 +14,25 @@ interface Props {
   onRemplacer: (nouveau: string) => void;
   onErreurAuth: () => void;
   onEchecLlm: () => void;
+  /** Appel de reformulation (par défaut : API du site ; l'extension passe par son service worker). */
+  appelReformulation?: (texte: string, mode: ModeReformulation, signal: AbortSignal) => Promise<ResultatReformulation>;
+  /** Libellé du bouton de remplacement (ex. « Remplacer dans le champ » pour l'extension). */
+  libelleRemplacer?: string;
 }
 
 const bouton =
   "rounded-md px-4 py-2 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
-export function RewritePanel({ texte, modes, disponible, onRemplacer, onErreurAuth, onEchecLlm }: Props) {
+export function RewritePanel({
+  texte,
+  modes,
+  disponible,
+  onRemplacer,
+  onErreurAuth,
+  onEchecLlm,
+  appelReformulation = api.rewrite,
+  libelleRemplacer = "Remplacer le texte",
+}: Props) {
   const [mode, setMode] = useState<ModeReformulation>("corriger");
   const [resultat, setResultat] = useState<ResultatReformulation | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -36,7 +49,7 @@ export function RewritePanel({ texte, modes, disponible, onRemplacer, onErreurAu
     setErreur(null);
     setResultat(null);
     try {
-      const r = await api.rewrite(texte, mode, c.signal);
+      const r = await appelReformulation(texte, mode, c.signal);
       setResultat(r);
       // Le focus va au résultat pour les utilisateurs de lecteur d'écran et de clavier.
       requestAnimationFrame(() => titreResultat.current?.focus());
@@ -131,7 +144,7 @@ export function RewritePanel({ texte, modes, disponible, onRemplacer, onErreurAu
           ))}
           {texteModifie && (
             <p className="mb-3 rounded-md bg-slate-100 p-3 text-slate-800">
-              Le texte a été modifié depuis cette reformulation : « Remplacer le texte » écrasera vos dernières modifications.
+              Le texte a été modifié depuis cette reformulation : « {libelleRemplacer} » écrasera vos dernières modifications.
             </p>
           )}
           <DiffView diff={resultat.diff} />
@@ -144,7 +157,7 @@ export function RewritePanel({ texte, modes, disponible, onRemplacer, onErreurAu
               }}
               className={`${bouton} bg-green-800 text-white hover:bg-green-900`}
             >
-              Remplacer le texte
+              {libelleRemplacer}
             </button>
             <button type="button" onClick={copier} className={`${bouton} border border-slate-400 text-slate-800 hover:bg-slate-100`}>
               {copie ? "Copié ✓" : "Copier la reformulation"}

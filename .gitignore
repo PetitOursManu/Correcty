@@ -10,3 +10,10 @@ coverage/
 
 # Modèles n-grammes (plusieurs Go)
 ngrams/
+
+# Extension : build et captures des tests de bout en bout
+extension/dist/
+extension/test/e2e/captures/
+# Clé de signature de l'extension (identifiant stable) : ne JAMAIS la publier
+*.pem
+extension/paquet/

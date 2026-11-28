@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "serveur": {
+      "title": "Adresse du serveur Correcty",
+      "description": "Exemple : https://correcty.example.org",
+      "type": "string"
+    },
+    "token": {
+      "title": "Token d'accès Correcty (APP_ACCESS_TOKEN)",
+      "description": "Préconfiguré par l'administrateur : l'utilisateur n'a rien à saisir.",
+      "type": "string"
+    },
+    "langue": {
+      "title": "Langue des textes",
+      "description": "fr (par défaut) ou auto (détection automatique).",
+      "type": "string",
+      "enum": ["fr", "auto"]
+    }
+  }
+}

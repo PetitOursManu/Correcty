@@ -1,0 +1,199 @@
+/**
+ * Script injecté dans chaque page : correction en direct des champs de saisie.
+ *
+ * - Les champs sont pris en charge au premier focus (rien n'est lu avant).
+ * - Seul /api/check est appelé (LanguageTool, sur votre serveur) : l'IA n'est
+ *   jamais sollicitée sans un clic explicite dans le panneau.
+ * - Respecte l'interrupteur général et la pause par site (réglages).
+ */
+import type { ResultatCheck } from "../../../web/src/types";
+import { api } from "../commun/api";
+import type { InfoChamp, MessageContenu, ReponseModification } from "../commun/messages";
+import { actifSur, lireReglages } from "../commun/reglages";
+import { remplacerTout } from "./appliquer";
+import { Carte } from "./carte";
+import { champPour } from "./champs";
+import { vientDeCorrecty } from "./racine";
+import { extraire, positionDepuisDom } from "./texteEditable";
+import { Verificateur } from "./verificateur";
+
+const HOTE = location.hostname;
+/** Évite une double installation si le script est injecté deux fois. */
+const MARQUEUR = "__correctyActif";
+
+if (!(window as unknown as Record<string, unknown>)[MARQUEUR]) {
+  (window as unknown as Record<string, unknown>)[MARQUEUR] = true;
+  void demarrer();
+}
+
+async function demarrer(): Promise<void> {
+  const verificateurs = new Map<HTMLElement, Verificateur>();
+  const ignorees = new Set<string>();
+  const carte = new Carte();
+  let actif = false;
+  let longueurMax = 10_000;
+  let dernier: Verificateur | null = null;
+
+  const contexte = {
+    verifier: (texte: string) => api<ResultatCheck>("/check", { text: texte }),
+    ignorees,
+    longueurMax: () => longueurMax,
+  };
+
+  /** Vérificateur du champ visé par un évènement (créé au besoin). */
+  const verificateurPour = (evenement: Event): Verificateur | null => {
+    if (!actif || vientDeCorrecty(evenement)) return null;
+    return verificateurPourCible(evenement.composedPath()[0] ?? evenement.target);
+  };
+
+  const verificateurPourCible = (cible: EventTarget | null): Verificateur | null => {
+    if (!actif) return null;
+    const champ = champPour(cible);
+    if (!champ) return null;
+    let v = verificateurs.get(champ.element);
+    if (!v) {
+      v = new Verificateur(champ, contexte);
+      verificateurs.set(champ.element, v);
+      v.planifier(0); // texte déjà présent (brouillon) : vérifié tout de suite
+    }
+    dernier = v;
+    return v;
+  };
+
+  const toutArreter = () => {
+    carte.fermer();
+    for (const v of verificateurs.values()) v.detruire();
+    verificateurs.clear();
+    dernier = null;
+  };
+
+  const appliquerReglages = async () => {
+    const { reglages } = await lireReglages();
+    const etaitActif = actif;
+    actif = actifSur(reglages, HOTE) && reglages.token !== "";
+    if (etaitActif && !actif) toutArreter();
+    // Activation (chargement de la page ou fin de pause) : le champ où se trouve
+    // déjà le curseur est pris en charge et son contenu vérifié immédiatement.
+    if (!etaitActif && actif) verificateurPourCible(document.activeElement);
+  };
+  // Les écouteurs sont posés tout de suite (plus bas) ; les réglages arrivent ensuite.
+  void appliquerReglages();
+  chrome.storage.onChanged.addListener(() => void appliquerReglages());
+
+  // Limite de taille du serveur (récupérée une fois, si le serveur répond).
+  void api<{ maxTextLength: number }>("/config").then((r) => {
+    if (r.ok) longueurMax = r.donnees.maxTextLength;
+  });
+
+  // --- Évènements de la page --------------------------------------------------
+  document.addEventListener("focusin", (e) => void verificateurPour(e), true);
+  document.addEventListener("input", (e) => verificateurPour(e)?.surSaisie(), true);
+
+  // Clic dans un champ : si le curseur est sur un mot souligné, on affiche la carte.
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (vientDeCorrecty(e)) return;
+      const v = verificateurPour(e);
+      if (!v) return carte.fermer();
+      // Laisse le navigateur placer le curseur avant de le lire.
+      setTimeout(() => montrerCarte(v), 0);
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && carte.ouverte) carte.fermer();
+      else if (carte.ouverte && !vientDeCorrecty(e)) carte.fermer();
+    },
+    true,
+  );
+
+  // Défilement et redimensionnement : les calques suivent leur champ.
+  let image = 0;
+  const repositionner = () => {
+    cancelAnimationFrame(image);
+    image = requestAnimationFrame(() => {
+      carte.fermer();
+      for (const [element, v] of verificateurs) {
+        if (element.isConnected) v.repositionner();
+        else {
+          v.detruire();
+          verificateurs.delete(element);
+        }
+      }
+    });
+  };
+  window.addEventListener("scroll", repositionner, { capture: true, passive: true });
+  window.addEventListener("resize", repositionner, { passive: true });
+
+  function positionCurseur(v: Verificateur): number | null {
+    if (v.champ.type === "textarea") return (v.champ.element as HTMLTextAreaElement).selectionStart;
+    const selection = v.champ.element.ownerDocument.getSelection();
+    if (!selection?.anchorNode || !v.champ.element.contains(selection.anchorNode)) return null;
+    return positionDepuisDom(extraire(v.champ.element), selection.anchorNode, selection.anchorOffset);
+  }
+
+  function montrerCarte(v: Verificateur): void {
+    const position = positionCurseur(v);
+    const erreur = position === null ? null : v.erreurA(position);
+    if (!erreur) {
+      carte.fermer();
+      v.activer(null);
+      return;
+    }
+    v.activer(erreur.id);
+    const rect = v.rectangle(erreur);
+    if (!rect) return;
+    const extrait = v.texteActuel.slice(erreur.offset, erreur.offset + erreur.length);
+    carte.afficher(erreur, extrait, rect, {
+      accepter: (remplacement) => v.appliquer(erreur, remplacement),
+      ignorer: () => v.ignorer(erreur),
+      ouvrirIA: () => {
+        v.activer(null);
+        void chrome.runtime.sendMessage({ type: "ouvrirPanneau" });
+      },
+    });
+  }
+
+  // --- Messages du panneau latéral --------------------------------------------
+  chrome.runtime.onMessage.addListener((message: MessageContenu, _exp, repondre) => {
+    // Seul le cadre (frame) qui contient le dernier champ utilisé répond.
+    if (!dernier || !dernier.champ.element.isConnected) return false;
+    const v = dernier;
+    if (message.type === "lireChamp") {
+      const info: InfoChamp = { texte: v.lireTexte(), site: HOTE, type: v.champ.type };
+      repondre(info);
+      return false;
+    }
+    if (message.type === "appliquer" || message.type === "remplacerTout") {
+      if (v.lireTexte() !== message.texteAttendu) {
+        repondre({ ok: false, raison: "Le texte du champ a changé depuis l'analyse. Relancez-la." } satisfies ReponseModification);
+        return false;
+      }
+      if (message.type === "appliquer") {
+        const erreur = v.erreurs.find((e) => e.offset === message.offset && e.length === message.length) ?? {
+          id: "panneau",
+          offset: message.offset,
+          length: message.length,
+          message: "",
+          shortMessage: "",
+          category: "autre" as const,
+          categoryLabel: "",
+          ruleId: "PANNEAU",
+          replacements: [],
+          source: "llm" as const,
+        };
+        v.appliquer(erreur, message.remplacement);
+      } else {
+        remplacerTout(v.champ, message.texte);
+        v.planifier(300);
+      }
+      // Laisse l'éditeur se mettre à jour avant de renvoyer le nouveau texte.
+      setTimeout(() => repondre({ ok: true, texte: v.lireTexte() } satisfies ReponseModification), 150);
+      return true;
+    }
+    return false;
+  });
+}

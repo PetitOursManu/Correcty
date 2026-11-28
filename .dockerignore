@@ -14,3 +14,9 @@ ngrams
 docker-compose*.yml
 Dockerfile
 README.md
+
+# Extension : jamais de clé de signature ni de paquets dans le contexte de build
+**/*.pem
+extension/dist
+extension/paquet
+extension/test/e2e/captures

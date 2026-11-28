@@ -1,0 +1,25 @@
+/*
+ * Soulignements des zones éditables (CSS Custom Highlight API).
+ * Couleur ET style de trait différents par catégorie : l'information ne repose
+ * pas sur la couleur seule. Ces règles ne s'appliquent qu'aux plages déclarées par
+ * Correcty (::highlight), elles n'affectent rien d'autre sur la page.
+ */
+::highlight(correcty-orthographe) {
+  text-decoration: underline wavy #dc2626;
+}
+::highlight(correcty-grammaire) {
+  text-decoration: underline wavy #c2410c;
+}
+::highlight(correcty-ponctuation),
+::highlight(correcty-typographie) {
+  text-decoration: underline dotted #1d4ed8;
+}
+::highlight(correcty-style) {
+  text-decoration: underline dashed #7c3aed;
+}
+::highlight(correcty-autre) {
+  text-decoration: underline solid #475569;
+}
+::highlight(correcty-actif) {
+  background-color: rgb(254 240 138 / 0.6);
+}

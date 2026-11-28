@@ -39,7 +39,14 @@ const schema = z.object({
     .min(16, "APP_ACCESS_TOKEN doit contenir au moins 16 caractères"),
 
   MAX_TEXT_LENGTH: entier(10000),
+  // Requêtes IA (/rewrite, /analyze) par minute et par poste.
   RATE_LIMIT_PER_MINUTE: entier(30),
+  // Corrections sans IA (/check, appelé en direct par l'extension) par minute et par poste.
+  CHECK_RATE_LIMIT_PER_MINUTE: entier(120),
+  // Échecs d'authentification tolérés par IP sur 15 minutes (anti brute-force).
+  // Attention : une fois la limite atteinte, toute l'IP est bloquée 15 minutes (y compris les
+  // bons tokens) ; l'extension s'arrête d'elle-même après un 401 pour ne pas épuiser ce compteur.
+  AUTH_FAILURES_PER_15_MIN: entier(100),
 
   // Origines CORS autorisées, séparées par des virgules. Vide = même origine uniquement.
   CORS_ORIGINS: z

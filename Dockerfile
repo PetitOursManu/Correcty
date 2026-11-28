@@ -12,6 +12,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
 COPY web/package.json web/
+COPY extension/package.json extension/
 RUN npm ci --no-audit --no-fund
 
 # --- 2. Compilation du frontend et du serveur -------------------------------
@@ -26,6 +27,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
 COPY web/package.json web/
+COPY extension/package.json extension/
 RUN npm ci --omit=dev --workspace=server --no-audit --no-fund
 
 # --- 4. Image finale ---------------------------------------------------------

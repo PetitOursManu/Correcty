@@ -39,6 +39,7 @@ function config(surcharge: Record<string, string> = {}): Config {
   return loadConfig({
     APP_ACCESS_TOKEN: TOKEN,
     RATE_LIMIT_PER_MINUTE: "1000",
+    CHECK_RATE_LIMIT_PER_MINUTE: "1000",
     ENABLE_LLM: "true",
     LLM_PROVIDER: "openrouter",
     LLM_API_KEY: "cle-factice",
@@ -79,10 +80,11 @@ async function demarrer(cfg: Config, lt: LanguageToolClient, fournisseur: Fourni
     const s = app.listen(0, () => ok(s));
   });
   const url = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
-  const appeler = (chemin: string, corps?: unknown, jeton: string | null = TOKEN) =>
+  const appeler = (chemin: string, corps?: unknown, jeton: string | null = TOKEN, entetes: Record<string, string> = {}) =>
     fetch(`${url}/api${chemin}`, {
       method: corps === undefined ? "GET" : "POST",
       headers: {
+        ...entetes,
         ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
         ...(corps === undefined ? {} : { "Content-Type": "application/json" }),
       },
@@ -257,14 +259,57 @@ describe("API en mode dégradé", () => {
     }
   });
 
-  it("applique la limite de requêtes par minute (429)", async () => {
-    const { serveur, appeler } = await demarrer(config({ RATE_LIMIT_PER_MINUTE: "3" }), ltSimule(), null);
+  it("applique le quota de corrections par minute (429), sans toucher au quota IA", async () => {
+    const { serveur, appeler } = await demarrer(config({ CHECK_RATE_LIMIT_PER_MINUTE: "3" }), ltSimule(), fournisseurSimule());
     try {
       const statuts = [];
       for (let i = 0; i < 4; i++) statuts.push((await appeler("/check", { text: "abc" })).status);
       expect(statuts).toEqual([200, 200, 200, 429]);
+      // Les routes IA ont leur propre compteur.
+      expect((await appeler("/rewrite", { text: "abc", mode: "corriger" })).status).toBe(200);
       // Le healthcheck n'est jamais limité.
       expect((await appeler("/health", undefined, null)).status).toBe(200);
+    } finally {
+      serveur.close();
+    }
+  });
+
+  it("applique le quota IA par minute (429), sans bloquer la correction", async () => {
+    const { serveur, appeler } = await demarrer(config({ RATE_LIMIT_PER_MINUTE: "2" }), ltSimule(), fournisseurSimule());
+    try {
+      const statuts = [];
+      for (let i = 0; i < 3; i++) statuts.push((await appeler("/rewrite", { text: "abc", mode: "corriger" })).status);
+      expect(statuts).toEqual([200, 200, 429]);
+      expect((await appeler("/check", { text: "abc" })).status).toBe(200);
+    } finally {
+      serveur.close();
+    }
+  });
+
+  it("donne un quota propre à chaque poste derrière la même IP (en-tête X-Correcty-Client)", async () => {
+    const { serveur, appeler } = await demarrer(config({ CHECK_RATE_LIMIT_PER_MINUTE: "2" }), ltSimule(), null);
+    const posteA = { "X-Correcty-Client": "poste-a-0001" };
+    const posteB = { "X-Correcty-Client": "poste-b-0002" };
+    try {
+      const a = [];
+      for (let i = 0; i < 3; i++) a.push((await appeler("/check", { text: "abc" }, TOKEN, posteA)).status);
+      expect(a).toEqual([200, 200, 429]);
+      expect((await appeler("/check", { text: "abc" }, TOKEN, posteB)).status).toBe(200);
+      // Un identifiant invalide retombe sur le compteur commun de l'IP.
+      expect((await appeler("/check", { text: "abc" }, TOKEN, { "X-Correcty-Client": "<script>" })).status).toBe(200);
+    } finally {
+      serveur.close();
+    }
+  });
+
+  it("freine le brute force du token : seuls les échecs d'authentification comptent", async () => {
+    const { serveur, appeler } = await demarrer(config({ AUTH_FAILURES_PER_15_MIN: "3" }), ltSimule(), null);
+    try {
+      // Les requêtes authentifiées ne consomment pas le compteur d'échecs.
+      for (let i = 0; i < 5; i++) expect((await appeler("/check", { text: "abc" })).status).toBe(200);
+      const echecs = [];
+      for (let i = 0; i < 4; i++) echecs.push((await appeler("/check", { text: "abc" }, "mauvais-token-x")).status);
+      expect(echecs).toEqual([401, 401, 401, 429]);
     } finally {
       serveur.close();
     }

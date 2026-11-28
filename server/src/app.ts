@@ -4,7 +4,7 @@
  */
 import cors from "cors";
 import express from "express";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import type { Config } from "./config.js";
 import { requireToken } from "./middleware/auth.js";
@@ -43,7 +43,7 @@ export function createApp(config: Config, deps: Dependances): express.Express {
       cors({
         origin: config.CORS_ORIGINS,
         methods: ["GET", "POST"],
-        allowedHeaders: ["Authorization", "Content-Type"],
+        allowedHeaders: ["Authorization", "Content-Type", "X-Correcty-Client"],
         maxAge: 600,
       }),
     );
@@ -56,19 +56,51 @@ export function createApp(config: Config, deps: Dependances): express.Express {
   // Route publique (healthcheck Docker / Coolify), hors rate limiting.
   app.use("/api", healthRouter(config, deps.languageTool, deps.llm));
 
-  // Rate limiting par IP, appliqué avant l'authentification pour freiner le brute force.
+  const tropDeRequetes = { error: "rate_limited", message: "Trop de requêtes, réessayez dans une minute." };
+
+  // 1. Anti brute-force, AVANT l'authentification : seuls les échecs (401) sont
+  //    comptés, par IP. Un utilisateur légitime n'est jamais freiné par ce compteur.
   app.use(
     "/api",
     rateLimit({
-      windowMs: 60_000,
-      limit: config.RATE_LIMIT_PER_MINUTE,
+      windowMs: 15 * 60_000,
+      limit: config.AUTH_FAILURES_PER_15_MIN,
+      requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+      skipSuccessfulRequests: true,
       standardHeaders: "draft-8",
       legacyHeaders: false,
-      message: { error: "rate_limited", message: "Trop de requêtes, réessayez dans une minute." },
+      message: { error: "rate_limited", message: "Trop d'échecs d'authentification, réessayez plus tard." },
     }),
   );
 
   app.use("/api", requireToken(config.APP_ACCESS_TOKEN));
+
+  // 2. Après authentification : quota par poste. Toute une équipe sort souvent par
+  //    la même IP publique ; l'identifiant d'installation (en-tête X-Correcty-Client)
+  //    donne à chaque navigateur son propre compteur.
+  const cleClient = (req: express.Request) => {
+    const client = req.get("x-correcty-client") ?? "";
+    return `${ipKeyGenerator(req.ip ?? "")}|${/^[A-Za-z0-9-]{8,64}$/.test(client) ? client : "-"}`;
+  };
+  const limiteur = (limite: number) =>
+    rateLimit({
+      windowMs: 60_000,
+      limit: limite,
+      keyGenerator: cleClient,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: tropDeRequetes,
+    });
+  // Correction sans IA (appelée en direct pendant la frappe) : quota large.
+  const limiteCorrection = limiteur(config.CHECK_RATE_LIMIT_PER_MINUTE);
+  // Routes qui appellent le LLM (payantes, plus lentes) : quota strict.
+  const limiteIa = limiteur(config.RATE_LIMIT_PER_MINUTE);
+
+  app.use("/api/config", limiteCorrection);
+  app.use("/api/check", limiteCorrection);
+  app.use("/api/rewrite", limiteIa);
+  app.use("/api/analyze", limiteIa);
+
   app.use("/api", configRouter(config, deps.llm));
   app.use("/api", checkRouter(config, deps.languageTool));
   app.use("/api", rewriteRouter(config, deps.llm));

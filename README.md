@@ -17,12 +17,13 @@ Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé p
 5. [Choisir un fournisseur LLM](#choisir-un-fournisseur-llm)
 6. [Déploiement sur Coolify](#déploiement-sur-coolify)
 7. [Activer les n-grammes](#activer-les-n-grammes)
-8. [Sécurité](#sécurité)
-9. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
-10. [API](#api)
-11. [Développement et tests](#développement-et-tests)
-12. [Maintenance et dépannage](#maintenance-et-dépannage)
-13. [Licences](#licences)
+8. [Extension navigateur (Edge, Chrome)](#extension-navigateur-edge-chrome)
+9. [Sécurité](#sécurité)
+10. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
+11. [API](#api)
+12. [Développement et tests](#développement-et-tests)
+13. [Maintenance et dépannage](#maintenance-et-dépannage)
+14. [Licences](#licences)
 
 ---
 
@@ -137,7 +138,9 @@ Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles 
 | `LANGUAGETOOL_URL` | `http://languagetool:8010` | Adresse interne de LanguageTool. |
 | `LANGUAGETOOL_TIMEOUT_MS` | `15000` | Délai maximal d'une vérification. |
 | `MAX_TEXT_LENGTH` | `10000` | Nombre maximal de caractères par texte. |
-| `RATE_LIMIT_PER_MINUTE` | `30` | Requêtes par minute et par adresse IP (hors `/api/health`). |
+| `RATE_LIMIT_PER_MINUTE` | `30` | Requêtes **IA** (Relecture IA, Reformuler) par minute et par poste. |
+| `CHECK_RATE_LIMIT_PER_MINUTE` | `120` | Corrections **sans IA** par minute et par poste (l'extension corrige pendant la frappe). |
+| `AUTH_FAILURES_PER_15_MIN` | `100` | Échecs d'authentification tolérés par IP sur 15 min (anti brute-force) ; au-delà, l'IP est bloquée 15 min. |
 | `CORS_ORIGINS` | *(vide)* | Origines autorisées à appeler l'API depuis un autre domaine, séparées par des virgules. Vide = même origine uniquement (recommandé). |
 | `TRUST_PROXY` | `1` | Nombre de proxys devant l'application (Traefik = 1). Voir [Sécurité](#sécurité). |
 | `ENABLE_LLM` | `false` | Active la reformulation et les suggestions de style. |
@@ -255,10 +258,66 @@ Les n-grammes permettent à LanguageTool de détecter davantage de **confusions 
 
 ---
 
+## Extension navigateur (Edge, Chrome)
+
+L'extension apporte Correcty **dans tous les champs de texte du web** (Facebook, LinkedIn, webmails, WordPress, formulaires…).
+
+| | Fonctionnement |
+|---|---|
+| **Correction en direct** (sans IA) | Pendant la frappe, les fautes sont soulignées directement dans le champ, 0,7 s après la dernière touche. Un clic sur un mot souligné ouvre une carte : explication, propositions, **Ignorer**. Seul `/api/check` (LanguageTool, sur votre serveur) est appelé. |
+| **Panneau IA** (à la demande) | Clic sur l'icône Correcty, sur « ✨ Relecture IA et reformulation » dans la carte, ou clic droit → « Correcty : relecture IA ». Le panneau latéral travaille sur le champ actif : **Relecture IA** (accords difficiles, style) et **Reformuler** (6 modes, vue avant/après, « Remplacer dans le champ »). |
+| **Pause par site** | Case « Correction en direct sur ce site » dans le panneau ; liste des sites en pause et interrupteur général dans les options. |
+
+### Ce qui est pris en charge, et ce qui ne l'est pas
+
+- ✅ `<textarea>` et zones éditables (`contenteditable`), y compris les éditeurs « contrôlés » comme celui de Facebook (Lexical) : les corrections passent par l'évènement `beforeinput` / `insertReplacementText`, comme le correcteur orthographique du navigateur, si bien que l'éditeur met à jour son propre état. Les soulignements utilisent la **CSS Custom Highlight API** : le DOM des sites n'est jamais modifié.
+- ✅ Champs dans des cadres (iframes), par exemple les éditeurs de mails.
+- ❌ **Google Docs** (texte dessiné dans un canvas, inaccessible aux extensions) ; Word en ligne n'est pas garanti.
+- ❌ Champs d'une seule ligne (`<input>` : recherche, identifiants…), mots de passe, éditeurs de code, et tout champ qui refuse les correcteurs (`data-gramm="false"`, `data-correcty="off"`).
+- ⚠️ La carte de suggestion s'utilise à la souris ; au clavier, passez par le panneau IA (entièrement accessible au clavier).
+- « Ignorer » s'applique à toute la page (même règle, même passage), jusqu'à son rechargement.
+
+### Essayer l'extension sur votre poste
+
+```bash
+npm install
+npm run build -w extension      # produit extension/dist
+```
+
+Puis `edge://extensions` (ou `chrome://extensions`) → activer le **mode développeur** → **Charger l'extension décompressée** → dossier `extension/dist`. Ouvrez les **options** de l'extension et saisissez l'adresse du serveur et le token.
+
+### Déployer sur les postes de l'établissement (GPO)
+
+1. **Empaqueter** (sur un poste Windows avec Node.js) :
+   ```bash
+   npm run pack -w extension
+   ```
+   Cela produit :
+   - `web/public/extension/correcty.crx` (paquet signé) et `updates.xml`, **servis par votre serveur Correcty** à `https://correcty.example.org/extension/…` après commit et redéploiement ;
+   - `extension/paquet/strategie-correcty.reg` : modèle de registre prêt à l'emploi (installation forcée + préconfiguration) ;
+   - `extension/paquet/correcty-<version>.zip` : archive pour une éventuelle publication sur Edge Add-ons / Chrome Web Store.
+
+   Au premier empaquetage, une **clé de signature** est créée (`extension/cle-extension.pem`). Elle fixe l'**identifiant** de l'extension : **sauvegardez-la** (coffre de mots de passe) et ne la publiez jamais (elle est ignorée par git et par Docker). La perdre changerait l'identifiant, donc la GPO.
+
+2. **Stratégie d'installation forcée** : dans les modèles d'administration Microsoft Edge (et Google Chrome si utilisé) → *Extensions* → « Contrôler les extensions installées silencieusement » (`ExtensionInstallForcelist`), ajouter la valeur affichée par `npm run pack` :
+   ```
+   <identifiant>;https://correcty.example.org/extension/updates.xml
+   ```
+3. **Préconfiguration** (facultatif mais recommandé : rien à saisir sur les postes) : clés de registre
+   `HKLM\SOFTWARE\Policies\Microsoft\Edge\3rdparty\extensions\<identifiant>\policy` (et `…\Google\Chrome\…`), valeurs chaîne `serveur`, `token`, `langue`. Le fichier `strategie-correcty.reg` les contient : complétez le token, puis déployez-le par GPO (Préférences → Registre). Les valeurs ainsi imposées apparaissent verrouillées dans les options de l'extension.
+
+> Edge et Chrome n'acceptent l'installation forcée d'une extension hors boutique que sur des postes **joints à un domaine** (ou gérés par MDM). Pour des postes hors domaine, publiez l'archive `.zip` sur Edge Add-ons ou le Chrome Web Store en visibilité « non répertoriée ».
+
+**Mettre à jour l'extension** : augmentez `version` dans `extension/public/manifest.json`, relancez `npm run pack -w extension`, commitez `web/public/extension/` et redéployez Correcty. Les navigateurs récupèrent la nouvelle version d'eux-mêmes (vérification périodique de `updates.xml`).
+
+---
+
 ## Sécurité
 
 - **Authentification** : token partagé dans l'en-tête `Authorization: Bearer`, comparé en temps constant. Côté navigateur, il est conservé en `sessionStorage` (effacé à la fermeture de l'onglet).
-- **Limitation de débit** par IP, appliquée **avant** l'authentification (freine le brute force du token).
+- **Limitation de débit** à deux niveaux :
+  - **avant** l'authentification, par IP : seuls les **échecs** d'authentification comptent (`AUTH_FAILURES_PER_15_MIN`), ce qui freine le brute force du token sans jamais gêner un utilisateur légitime. Au-delà, toute l'IP est bloquée 15 minutes ;
+  - **après** l'authentification, **par poste** (IP + identifiant d'installation envoyé dans l'en-tête `X-Correcty-Client`), pour qu'une équipe derrière une même IP publique ne partage pas un seul quota : quota large pour la correction sans IA (`CHECK_RATE_LIMIT_PER_MINUTE`, appelée en direct par l'extension), quota strict pour les routes IA (`RATE_LIMIT_PER_MINUTE`).
 - **Validation** de toutes les entrées avec zod ; taille du corps limitée ; mode de reformulation et langue contrôlés par liste blanche.
 - **En-têtes HTTP** via helmet (CSP stricte `script-src 'self'`, HSTS, `X-Frame-Options`, `nosniff`…). CORS désactivé par défaut.
 - **Timeouts** sur tous les appels sortants (LanguageTool, LLM) et côté serveur HTTP.
@@ -272,7 +331,9 @@ Avec `TRUST_PROXY=1`, l'application prend l'IP fournie par Traefik dans `X-Forwa
 
 Si le **proxy Cloudflare** (nuage orange) est actif devant Traefik, Traefik voit les IP de Cloudflare et non celles des visiteurs : tous les utilisateurs risquent alors de partager le même quota. Deux options :
 - configurer dans Traefik `forwardedHeaders.trustedIPs` avec les [plages IP de Cloudflare](https://www.cloudflare.com/ips/) puis passer `TRUST_PROXY=2` ;
-- ou simplement relever `RATE_LIMIT_PER_MINUTE` si les utilisateurs sont peu nombreux.
+- ou simplement relever `RATE_LIMIT_PER_MINUTE` et `CHECK_RATE_LIMIT_PER_MINUTE` si les utilisateurs sont peu nombreux.
+
+Les quotas par poste (en-tête `X-Correcty-Client` de l'extension) restent distincts même derrière une IP partagée ; seul le compteur d'échecs d'authentification est commun à toute l'IP.
 
 ---
 
@@ -280,7 +341,7 @@ Si le **proxy Cloudflare** (nuage orange) est actif devant Traefik, Traefik voit
 
 | Action | Où va le texte ? |
 |---|---|
-| Relecture automatique, `/api/check` | **Nulle part en dehors du serveur** : LanguageTool tourne dans un conteneur voisin. |
+| Relecture automatique, `/api/check` (site et **extension** pendant la frappe) | **Nulle part en dehors du serveur** : LanguageTool tourne dans un conteneur voisin. |
 | **Relecture IA**, `/api/analyze` | Envoyé au **fournisseur LLM** configuré (en plus de LanguageTool). |
 | **Reformuler**, `/api/rewrite` | Envoyé au **fournisseur LLM** configuré. |
 
@@ -367,8 +428,15 @@ Couverture des tests :
 - diff mot à mot (reconstitution exacte des deux textes, accents, émojis, retours à la ligne) ;
 - localisation des extraits cités par le LLM (apostrophes typographiques, espaces insécables, mots répétés) ;
 - adaptateurs LLM simulés (OpenRouter, compatible OpenAI, Anthropic) : paramètres envoyés, refus, réponses tronquées, traduction des erreurs ;
-- routes de l'API de bout en bout : authentification, validation, mode dégradé, limitation de débit, **absence de texte dans les journaux** ;
-- frontend : recalcul des offsets après acceptation, frappe, collage ou réponse arrivée en retard.
+- routes de l'API de bout en bout : authentification, validation, mode dégradé, limitation de débit (par poste, anti brute-force), **absence de texte dans les journaux** ;
+- frontend : recalcul des offsets après acceptation, frappe, collage ou réponse arrivée en retard ;
+- extension (DOM simulé) : correspondance texte ↔ nœuds des éditeurs riches, détection et exclusion des champs, réglages GPO, cycle de vérification en direct (anti-rebond, réponses tardives, Ignorer).
+
+**Tests de bout en bout de l'extension**, dans le vrai Microsoft Edge (headless) : soulignement dans un textarea, une zone éditable et un éditeur « contrôlé » façon Facebook, carte de suggestion, Ignorer, pause par site, panneau IA (relecture et reformulation appliquées dans le champ). Prérequis : Edge installé et LanguageTool sur `localhost:8010` ; les tests IA sont sautés si le LLM n'est pas configuré dans `.env`.
+
+```bash
+npm run e2e -w extension    # construit une version de test, puis lance Edge
+```
 
 ---
 
@@ -380,6 +448,8 @@ Couverture des tests :
 | « La clé API du fournisseur LLM a été refusée » | `LLM_API_KEY` invalide ou révoquée. |
 | « Crédit ou quota épuisé » | Rechargez le crédit du fournisseur (OpenRouter : erreur 402). |
 | « Modèle ou paramètres invalides » | `LLM_MODEL` inconnu du fournisseur, ou `LLM_EFFORT` non pris en charge par ce modèle : videz `LLM_EFFORT`. |
+| L'extension ne souligne rien | Options de l'extension → « Tester la connexion ». Vérifiez aussi que le site n'est pas en pause (panneau) et que le champ n'est pas exclu (une ligne, `data-gramm="false"`…). Après un token refusé, l'extension cesse d'appeler le serveur jusqu'à la correction du token (pour ne pas bloquer toute l'IP par l'anti brute-force). |
+| L'extension ne s'installe pas par GPO | Poste non joint au domaine (installation hors boutique refusée), identifiant différent de celui de la clé (`npm run pack` l'affiche), ou `updates.xml` injoignable depuis le poste. Voir `edge://policy` et `edge://extensions`. |
 | Vérifications lentes (≈ 1 s) | Le cache de pipelines LanguageTool doit être actif : `langtool_pipelineCaching: "true"` (déjà configuré). Sans lui, LanguageTool recharge ses dictionnaires à chaque requête. |
 | L'application ne démarre pas | Lisez la première ligne des journaux : la configuration invalide est détaillée (nom de la variable, jamais sa valeur). |
 | Changer le token | Modifiez `APP_ACCESS_TOKEN` et redéployez ; les utilisateurs devront saisir le nouveau token. |

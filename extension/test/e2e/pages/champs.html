@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Page de test Correcty</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 24px; max-width: 760px; }
+  textarea, [contenteditable] { display: block; width: 100%; box-sizing: border-box; min-height: 90px; padding: 8px;
+    border: 1px solid #888; border-radius: 6px; font: 16px/1.5 system-ui, sans-serif; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <label for="zone">Zone de texte simple</label>
+  <textarea id="zone"></textarea>
+
+  <label for="refus">Champ qui refuse les correcteurs</label>
+  <textarea id="refus" data-gramm="false"></textarea>
+
+  <p>Éditeur simple (contenteditable)</p>
+  <div id="editable" contenteditable="true"></div>
+
+  <p>Éditeur contrôlé (imite Facebook / Lexical : le DOM ne reflète que son état interne)</p>
+  <div id="controle" contenteditable="true"></div>
+
+  <script>
+    // Éditeur « contrôlé » : toute modification passe par beforeinput, le DOM est
+    // entièrement redessiné à partir de l'état interne. Une modification directe du
+    // DOM par une extension serait écrasée au prochain rendu.
+    const controle = document.getElementById("controle");
+    window.modele = "";
+    function rendre() {
+      controle.replaceChildren(...window.modele.split("\n").map((l) => {
+        const p = document.createElement("p");
+        p.style.margin = "0";
+        if (l) p.textContent = l; else p.appendChild(document.createElement("br"));
+        return p;
+      }));
+    }
+    function position(noeud, offset) {
+      const r = document.createRange();
+      r.selectNodeContents(controle);
+      r.setEnd(noeud, offset);
+      // Nombre de caractères avant le point, en comptant les sauts de paragraphe.
+      const avant = r.cloneContents();
+      const paragraphes = avant.querySelectorAll("p").length;
+      return Math.max(0, avant.textContent.length + Math.max(0, paragraphes - 1));
+    }
+    controle.addEventListener("beforeinput", (e) => {
+      e.preventDefault();
+      const sel = getSelection();
+      const plage = sel.getRangeAt(0);
+      const debut = position(plage.startContainer, plage.startOffset);
+      const fin = position(plage.endContainer, plage.endOffset);
+      let ajout = "";
+      if (e.inputType === "insertText" || e.inputType === "insertReplacementText") ajout = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+      else if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") ajout = "\n";
+      else if (e.inputType === "deleteContentBackward" && debut === fin) { window.modele = window.modele.slice(0, debut - 1) + window.modele.slice(fin); rendre(); placer(debut - 1); controle.dispatchEvent(new Event("input", { bubbles: true })); return; }
+      window.modele = window.modele.slice(0, debut) + ajout + window.modele.slice(fin);
+      rendre();
+      placer(debut + ajout.length);
+      controle.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    function placer(n) {
+      let reste = n;
+      for (const p of controle.children) {
+        const t = p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild : null;
+        const longueur = t ? t.length : 0;
+        if (reste <= longueur) { const r = document.createRange(); if (t) r.setStart(t, reste); else r.setStart(p, 0); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); return; }
+        reste -= longueur + 1;
+      }
+    }
+    rendre();
+  </script>
+</body>
+</html>

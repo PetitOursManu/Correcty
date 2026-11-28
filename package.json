@@ -6,12 +6,13 @@
   "license": "UNLICENSED",
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "extension"
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
     "build": "npm run build -w web --if-present && npm run build -w server",
-    "test": "npm test -w server && npm test -w web"
+    "test": "npm test -w server && npm test -w web && npm test -w extension"
   },
   "engines": {
     "node": ">=22"
