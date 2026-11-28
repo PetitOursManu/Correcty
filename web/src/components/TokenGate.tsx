@@ -7,7 +7,21 @@ import { api, ApiError, token } from "../api";
 import type { ConfigApp } from "../types";
 import { Logo } from "./Logo";
 
-export function TokenGate({ onValide, message }: { onValide: (c: ConfigApp) => void; message?: string }) {
+const AIDE_DEFAUT = "Il vous a été communiqué par l'administrateur. Il reste mémorisé jusqu'à la fermeture de l'onglet.";
+
+export function TokenGate({
+  onValide,
+  message,
+  aide = AIDE_DEFAUT,
+  compact = false,
+}: {
+  onValide: (c: ConfigApp) => void;
+  message?: string;
+  /** Texte d'aide sous le champ (où le token est mémorisé). */
+  aide?: string;
+  /** Mise en page étroite (panneau latéral d'Office). */
+  compact?: boolean;
+}) {
   const [valeur, setValeur] = useState("");
   const [erreur, setErreur] = useState<string | null>(message ?? null);
   const [enCours, setEnCours] = useState(false);
@@ -39,18 +53,20 @@ export function TokenGate({ onValide, message }: { onValide: (c: ConfigApp) => v
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <Logo />
-          <h1 className="text-2xl font-semibold">Correcty</h1>
-        </div>
+    <main className={compact ? "p-4" : "flex min-h-screen items-center justify-center p-4"}>
+      <div className={compact ? "w-full" : "w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm"}>
+        {!compact && (
+          <div className="mb-6 flex items-center gap-3">
+            <Logo />
+            <h1 className="text-2xl font-semibold">Correcty</h1>
+          </div>
+        )}
         <form onSubmit={valider} noValidate>
           <label htmlFor="token" className="mb-1 block font-medium">
             Token d'accès
           </label>
           <p id="token-aide" className="mb-3 text-sm text-slate-600">
-            Il vous a été communiqué par l'administrateur. Il reste mémorisé jusqu'à la fermeture de l'onglet.
+            {aide}
           </p>
           <input
             id="token"

@@ -1,6 +1,7 @@
 /**
- * Client de l'API Correcty. Le token d'accès est conservé en sessionStorage :
- * il disparaît à la fermeture de l'onglet.
+ * Client de l'API Correcty. Par défaut, le token d'accès est conservé en
+ * sessionStorage : il disparaît à la fermeture de l'onglet. Le complément Office
+ * choisit le localStorage (le panneau est rouvert souvent) et un identifiant de poste.
  */
 import type {
   ConfigApp,
@@ -12,10 +13,24 @@ import type {
 
 const CLE_TOKEN = "correcty.token";
 
+const reglagesClient: { stockage: () => Storage; idClient?: string } = { stockage: () => sessionStorage };
+
+/**
+ * Change l'emplacement du token et ajoute l'identifiant du poste (en-tête
+ * X-Correcty-Client : chaque poste a alors son propre quota sur le serveur).
+ */
+export function configurerClient(options: { stockage?: Storage; idClient?: string }): void {
+  if (options.stockage) {
+    const stockage = options.stockage;
+    reglagesClient.stockage = () => stockage;
+  }
+  reglagesClient.idClient = options.idClient;
+}
+
 export const token = {
-  lire: () => sessionStorage.getItem(CLE_TOKEN),
-  ecrire: (valeur: string) => sessionStorage.setItem(CLE_TOKEN, valeur),
-  effacer: () => sessionStorage.removeItem(CLE_TOKEN),
+  lire: () => reglagesClient.stockage().getItem(CLE_TOKEN),
+  ecrire: (valeur: string) => reglagesClient.stockage().setItem(CLE_TOKEN, valeur),
+  effacer: () => reglagesClient.stockage().removeItem(CLE_TOKEN),
 };
 
 export class ApiError extends Error {
@@ -42,6 +57,7 @@ async function appeler<T>(chemin: string, options: { method?: string; body?: unk
       method: options.method ?? (options.body ? "POST" : "GET"),
       headers: {
         Authorization: `Bearer ${jeton}`,
+        ...(reglagesClient.idClient ? { "X-Correcty-Client": reglagesClient.idClient } : {}),
         ...(options.body ? { "Content-Type": "application/json" } : {}),
       },
       body: options.body ? JSON.stringify(options.body) : undefined,

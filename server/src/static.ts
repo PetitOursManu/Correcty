@@ -38,6 +38,13 @@ export function servirFrontend(app: Express, dossier = process.env.STATIC_DIR ??
     res.sendFile(path.join(dossier, "confidentialite.html"));
   });
 
+  // Panneau du complément Office (page distincte de l'application).
+  const indexOffice = path.join(dossier, "office", "index.html");
+  app.get(["/office", "/office/"], (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(indexOffice);
+  });
+
   // Application monopage : toute route GET hors /api renvoie index.html.
   app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api")) return next();

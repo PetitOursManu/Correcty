@@ -66,6 +66,10 @@ const schema = z.object({
         .filter(Boolean),
     ),
 
+  // Adresse publique du serveur (ex. https://correcty.example.org), utilisée dans le manifeste
+  // du complément Office. Facultative : par défaut, l'adresse de la requête.
+  PUBLIC_URL: texteOptionnel.pipe(z.url({ protocol: /^https?$/, error: "PUBLIC_URL doit être une URL http(s)" }).optional()),
+
   // Nombre de proxys de confiance devant l'app (Traefik = 1) : nécessaire pour
   // que le rate limiting voie la vraie IP du client et non celle de Traefik.
   TRUST_PROXY: entier(1),

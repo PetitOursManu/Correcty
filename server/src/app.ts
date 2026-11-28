@@ -12,6 +12,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { requestLog } from "./middleware/requestLog.js";
 import { analyzeRouter } from "./routes/analyze.js";
 import { configRouter } from "./routes/config.js";
+import { entetesOffice, officeRouter } from "./office.js";
 import { servirFrontend } from "./static.js";
 import { checkRouter } from "./routes/check.js";
 import { healthRouter } from "./routes/health.js";
@@ -110,6 +111,10 @@ export function createApp(config: Config, deps: Dependances): express.Express {
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not_found", message: "Route inconnue." });
   });
+
+  // Complément Office : en-têtes propres au panneau, puis manifeste d'installation.
+  app.use("/office", entetesOffice);
+  app.use("/office", officeRouter(config));
 
   // Frontend compilé (désactivable pour les tests).
   if (deps.servirFrontend !== false) servirFrontend(app);

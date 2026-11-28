@@ -22,12 +22,13 @@ Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé p
 6. [Déploiement sur Coolify](#déploiement-sur-coolify)
 7. [Activer les n-grammes](#activer-les-n-grammes)
 8. [Extension navigateur (Edge, Chrome, Opera, Firefox)](#extension-navigateur-edge-chrome-opera-firefox)
-9. [Sécurité](#sécurité)
-10. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
-11. [API](#api)
-12. [Développement et tests](#développement-et-tests)
-13. [Maintenance et dépannage](#maintenance-et-dépannage)
-14. [Licences](#licences)
+9. [Complément Office (Word, Outlook)](#complément-office-word-outlook)
+10. [Sécurité](#sécurité)
+11. [Confidentialité : quelles données partent où ?](#confidentialité--quelles-données-partent-où-)
+12. [API](#api)
+13. [Développement et tests](#développement-et-tests)
+14. [Maintenance et dépannage](#maintenance-et-dépannage)
+15. [Licences](#licences)
 
 ---
 
@@ -146,6 +147,7 @@ Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles 
 | `CHECK_RATE_LIMIT_PER_MINUTE` | `120` | Corrections **sans IA** par minute et par poste (l'extension corrige pendant la frappe). |
 | `AUTH_FAILURES_PER_15_MIN` | `100` | Échecs d'authentification tolérés par IP sur 15 min (anti brute-force) ; au-delà, l'IP est bloquée 15 min. |
 | `CORS_ORIGINS` | *(vide)* | Origines autorisées à appeler l'API depuis un autre domaine, séparées par des virgules. Vide = même origine uniquement (recommandé). |
+| `PUBLIC_URL` | *(vide)* | Adresse publique du serveur (ex. `https://correcty.example.org`), écrite dans le manifeste du [complément Office](#complément-office-word-outlook). Vide = adresse utilisée pour télécharger le manifeste (suffit derrière Traefik). |
 | `TRUST_PROXY` | `1` | Nombre de proxys devant l'application (Traefik = 1). Voir [Sécurité](#sécurité). |
 | `ENABLE_LLM` | `false` | Active la reformulation et les suggestions de style. |
 | `LLM_PROVIDER` | `openrouter` | `openrouter`, `openai-compatible` ou `anthropic`. |
@@ -316,6 +318,32 @@ Pour la **relecture par les boutiques**, ajoutez un token temporaire à `APP_ACC
 Même code que pour Edge/Chrome, construit dans `extension/dist-firefox` avec un manifeste adapté : script d'arrière-plan au lieu du service worker, barre latérale native (`sidebar_action`), identifiant Gecko `{3c6b8210-c62e-4c5b-9318-1fc65f380fb8}` et déclaration des données transmises (contenu des champs, communications personnelles) affichée par Firefox à l'installation. Pour l'essayer : `about:debugging` → « Ce Firefox » → « Charger un module complémentaire temporaire » → `extension/dist-firefox/manifest.json`.
 
 Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que depuis son interface ; le lien « ✨ Relecture IA » de la carte invite donc à cliquer sur l'icône Correcty de la barre d'outils.
+
+---
+
+## Complément Office (Word, Outlook)
+
+> En cours de développement : le panneau se connecte au serveur et lit le document ; la correction, l'IA et Outlook arrivent dans les prochaines versions.
+
+Un bouton **Correcty** dans l'onglet Accueil de Word ouvre un panneau latéral relié à votre serveur. Le complément est servi par le serveur Correcty lui-même (`/office/`) : rien à héberger en plus, aucune adresse écrite dans le dépôt.
+
+- **Manifeste** (fichier d'installation) : `https://<votre-serveur>/office/manifeste-word.xml`, généré avec l'adresse du serveur (ou `PUBLIC_URL`).
+- **Token** : saisi une fois dans le panneau, mémorisé sur le poste ; « Se déconnecter » l'efface. Chaque poste a son propre quota (comme l'extension).
+- **Sécurité** : seules les pages `/office/` peuvent être affichées dans Office (domaines de Microsoft) et charger `office.js` depuis le CDN de Microsoft ; le reste du site garde ses protections habituelles.
+
+### Installer le complément pour l'essayer (sans droits administrateur)
+
+**Word pour le web** : Insertion → Compléments → Mes compléments → *Charger mon complément* → choisir le manifeste téléchargé.
+
+**Word pour Windows** : téléchargez le manifeste dans un dossier qui ne bougera pas, puis déclarez-le pour votre seule session Windows (Word fermé) :
+
+```powershell
+$manifeste = "$env:USERPROFILE\Documents\Correcty\correcty-word.xml"
+New-Item -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Force | Out-Null
+New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Name "Correcty" -Value $manifeste -PropertyType String -Force | Out-Null
+```
+
+Au prochain démarrage de Word, le bouton Correcty apparaît dans l'onglet Accueil. Pour le retirer : supprimez la valeur `Correcty` de cette clé.
 
 ---
 

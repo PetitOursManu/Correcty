@@ -6,7 +6,7 @@
  *
  * Logo maître : web/src/assets/logo.png (1024×1024) — carré arrondi recadré, coins transparents.
  * Déclinaisons : icônes de l'extension (16, 32, 48, 128), favicon et icône Apple du site,
- * logo de la fiche Edge Add-ons (300×300), logo du README (256×256).
+ * logo de la fiche Edge Add-ons (300×300), logo du README (256×256), icônes du complément Office (16, 32, 64, 80).
  *
  * Le traitement d'image utilise le moteur de rendu d'Edge (canvas) : aucun outil supplémentaire.
  */
@@ -26,6 +26,10 @@ const DECLINAISONS = [
   ["web/public/apple-touch-icon.png", 180],
   ["docs/publication/visuels/logo-300.png", 300],
   ["docs/logo.png", 256],
+  ["web/public/office/icone-16.png", 16],
+  ["web/public/office/icone-32.png", 32],
+  ["web/public/office/icone-64.png", 64],
+  ["web/public/office/icone-80.png", 80],
 ];
 
 const dataUrl = (chemin) => {
