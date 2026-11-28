@@ -4,7 +4,7 @@
  */
 
 /** Identifiant de l'extension chez Mozilla (obligatoire pour la signature sur AMO). */
-export const ID_FIREFOX = "correcty@example.org";
+export const ID_FIREFOX = "{3c6b8210-c62e-4c5b-9318-1fc65f380fb8}";
 
 /** Edge, Chrome, Opera, Brave… : le manifeste de base tel quel. */
 export function manifesteChromium(base) {

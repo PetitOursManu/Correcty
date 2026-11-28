@@ -26,7 +26,7 @@ export function analyzeRouter(config: Config, lt: LanguageToolClient, llm: Servi
     // Les deux appels partent en parallèle.
     const [resLt, resLlm] = await Promise.allSettled([
       lt.check(text, language),
-      llmActif ? suggestionsStyle(llm, text, config.LLM_MAX_TOKENS) : Promise.resolve<ErreurTexte[]>([]),
+      llmActif ? suggestionsStyle(llm, text, config.LLM_MAX_TOKENS, config.LLM_CONTEXTE) : Promise.resolve<ErreurTexte[]>([]),
     ]);
 
     if (resLt.status === "rejected") throw resLt.reason;

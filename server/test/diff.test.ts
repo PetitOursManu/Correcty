@@ -41,7 +41,7 @@ describe("diffMots", () => {
   it.each([
     ["Je suis aller au marché hier", "Je suis allé au marché hier."],
     ["Ligne 1\n\nLigne  2\tfin", "Ligne un\nLigne 2 fin\n"],
-    ["L'établissement ouvre ses portes 🎉 le 12 mars à 14h30 !", "L’établissement ouvre ses portes le jeudi 12 mars 2026 à 14 h 30 ! 🎉"],
+    ["L'association ouvre ses portes 🎉 le 12 mars à 14h30 !", "L’association ouvre ses portes le jeudi 12 mars 2026 à 14 h 30 ! 🎉"],
     ["« Bonjour », dit-il ; « au revoir ».", "« Bonjour », a-t-il dit."],
     ["", ""],
   ])("reconstitue exactement l'original et la reformulation (%#)", (original, modifie) => {

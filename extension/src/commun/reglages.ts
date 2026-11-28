@@ -21,13 +21,16 @@ declare const __REGLAGES_TEST__: Partial<Reglages> | null | undefined;
 const REGLAGES_TEST = typeof __REGLAGES_TEST__ === "object" && __REGLAGES_TEST__ !== null ? __REGLAGES_TEST__ : {};
 
 export const DEFAUTS: Reglages = {
-  serveur: "https://correcty.example.org",
+  serveur: "", // à saisir dans les options (ou imposé par l'administrateur)
   token: "",
   langue: "fr",
   actif: true,
   sitesEnPause: [],
   ...REGLAGES_TEST,
 };
+
+/** Politique de confidentialité publique de Correcty (GitHub Pages du projet). */
+export const URL_CONFIDENTIALITE = "https://petitoursmanu.github.io/Correcty/confidentialite.html";
 
 /** Réglages que l'administrateur peut imposer par stratégie. */
 export const CLES_GEREABLES = ["serveur", "token", "langue"] as const;
@@ -59,7 +62,7 @@ export function fusionnerReglages(
       geres.push(cle);
     }
   }
-  reglages.serveur = normaliserServeur(reglages.serveur) ?? DEFAUTS.serveur;
+  reglages.serveur = normaliserServeur(reglages.serveur) ?? "";
   if (reglages.langue !== "fr" && reglages.langue !== "auto") reglages.langue = "fr";
   if (!Array.isArray(reglages.sitesEnPause)) reglages.sitesEnPause = [];
   return { reglages, geres };

@@ -85,6 +85,9 @@ const schema = z.object({
   // Profondeur de raisonnement, transmise seulement si renseignée (tous les modèles ne l'acceptent pas).
   // « none » coupe le raisonnement : beaucoup plus rapide sur les modèles qui le permettent (ex. DeepSeek).
   LLM_EFFORT: texteOptionnel.pipe(z.enum(["none", "low", "medium", "high", "xhigh", "max"]).optional()),
+  // Contexte de rédaction donné au LLM (ex. « un établissement médico-social ») : il oriente le ton. Facultatif ; reste dans la configuration,
+  // pas dans le code.
+  LLM_CONTEXTE: texteOptionnel.pipe(z.string().max(300, "LLM_CONTEXTE : 300 caractères au maximum").optional()),
   // OpenRouter : « deny » n'envoie les textes qu'aux fournisseurs qui ne les conservent pas.
   OPENROUTER_DATA_COLLECTION: z.enum(["allow", "deny"]).default("deny"),
 });

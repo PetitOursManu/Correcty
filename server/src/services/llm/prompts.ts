@@ -6,8 +6,15 @@
 export const MODES = ["corriger", "clair", "falc", "formel", "amical", "concis"] as const;
 export type ModeReformulation = (typeof MODES)[number];
 
+/**
+ * Contexte de rédaction transmis au modèle (variable LLM_CONTEXTE), par exemple
+ * « un établissement médico-social » ou « une association sportive ». Il aide le modèle à
+ * adopter le bon ton ; il reste dans la configuration du serveur, pas dans le code.
+ */
+export const CONTEXTE_PAR_DEFAUT = "une organisation (association, établissement ou entreprise)";
+
 /** Règles communes à tous les modes de reformulation. */
-const REGLES_COMMUNES = `Tu es un correcteur et rédacteur professionnel pour un établissement (établissement et service d'aide par le travail). Tu travailles sur des textes de communication : publications sur les réseaux sociaux, articles de magazine, documents internes.
+const reglesCommunes = (contexte: string) => `Tu es un correcteur et rédacteur professionnel qui travaille pour ${contexte}. Tu travailles sur des textes de communication : publications sur les réseaux sociaux, articles de magazine, documents internes.
 
 Règles absolues, quel que soit le mode :
 1. Conserve exactement le sens du texte. N'ajoute aucune information, aucun exemple, aucune opinion, aucune formule de politesse qui n'existe pas.
@@ -41,8 +48,8 @@ Le texte peut être plus long que l'original si c'est nécessaire pour être com
   concis: `Mode « concis » : raccourcis le texte au maximum sans perdre d'information importante. Supprime les répétitions, les redondances, les formules creuses et les détours. Garde toutes les informations factuelles (qui, quoi, quand, où, combien).`,
 };
 
-export function promptReformulation(mode: ModeReformulation): string {
-  return `${REGLES_COMMUNES}\n\n${CONSIGNES_MODE[mode]}`;
+export function promptReformulation(mode: ModeReformulation, contexte = CONTEXTE_PAR_DEFAUT): string {
+  return `${reglesCommunes(contexte)}\n\n${CONSIGNES_MODE[mode]}`;
 }
 
 /** Message utilisateur : le texte est balisé pour être distingué des consignes. */
@@ -53,11 +60,11 @@ export function messageTexte(texte: string): string {
 export const TYPES_SUGGESTION = ["accord", "repetition", "phrase_longue", "ton", "clarte", "autre"] as const;
 export type TypeSuggestion = (typeof TYPES_SUGGESTION)[number];
 
-export const PROMPT_STYLE = `Tu es un relecteur expert du français écrit, chargé de relire des textes de communication d'un établissement (réseaux sociaux, magazine, documents internes).
+export const promptStyle = (contexte = CONTEXTE_PAR_DEFAUT) => `Tu es un relecteur expert du français écrit, chargé de relire des textes de communication rédigés pour ${contexte} (réseaux sociaux, magazine, documents internes).
 
 Un autre outil corrige déjà l'orthographe courante, la ponctuation et la plupart des fautes de grammaire. Il rate surtout les ACCORDS À DISTANCE. Signale donc :
 - "accord" : faute d'accord certaine que l'autre outil a pu manquer, notamment :
-  · verbe dont le sujet est éloigné ou séparé par un complément (« Les personnes accompagnées par l'établissement a participé ») ;
+  · verbe dont le sujet est éloigné ou séparé par un complément (« Les personnes accompagnées par l'association a participé ») ;
   · accord dans une relative (« tous ceux qui sont venu ») ;
   · sujets coordonnés de genres différents (« La directrice et son adjoint sont venues ») ;
   · participe passé avec « avoir » et COD placé avant, adjectif ou participe loin de son nom.

@@ -132,7 +132,7 @@ export function Panneau() {
     }
   }
 
-  const nonConfigure = reglages !== null && reglages.token === "";
+  const nonConfigure = reglages !== null && (reglages.token === "" || reglages.serveur === "");
   const iaDisponible = config ? config.llm.status === "ok" || config.llm.status === "unavailable" : false;
 
   return (

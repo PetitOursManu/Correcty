@@ -170,6 +170,11 @@ describe("API avec LLM opérationnel", () => {
     expect(requete.system).toContain("Mode « corriger »");
   });
 
+  it("transmet un contexte générique par défaut au modèle", async () => {
+    await ctx.appeler("/rewrite", { text: PHRASE, mode: "clair" });
+    expect(fournisseur.complete.mock.calls[0]![0].system).toContain("une organisation (association, établissement ou entreprise)");
+  });
+
   it("refuse un mode de reformulation inconnu (400)", async () => {
     expect((await ctx.appeler("/rewrite", { text: PHRASE, mode: "pirate" })).status).toBe(400);
     expect(fournisseur.complete).not.toHaveBeenCalled();
@@ -184,6 +189,22 @@ describe("API avec LLM opérationnel", () => {
       ["languagetool", 8],
       ["llm", PHRASE.indexOf("trop cool")],
     ]);
+  });
+});
+
+describe("contexte de rédaction (LLM_CONTEXTE)", () => {
+  it("est transmis au modèle pour la reformulation et la relecture IA", async () => {
+    const fournisseur = fournisseurSimule();
+    const { serveur, appeler } = await demarrer(config({ LLM_CONTEXTE: "un club de randonnée" }), ltSimule(), fournisseur);
+    try {
+      await appeler("/rewrite", { text: PHRASE, mode: "formel" });
+      await appeler("/analyze", { text: PHRASE });
+      const systemes = fournisseur.complete.mock.calls.map((c) => c[0].system as string);
+      expect(systemes).toHaveLength(2);
+      for (const s of systemes) expect(s).toContain("un club de randonnée");
+    } finally {
+      serveur.close();
+    }
   });
 });
 

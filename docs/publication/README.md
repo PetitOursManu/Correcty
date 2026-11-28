@@ -69,7 +69,7 @@ Les relecteurs des boutiques doivent pouvoir essayer l'extension : sans token, e
 
 **Site web / page d'accueil** : `https://github.com/PetitOursManu/Correcty`
 **Page d'assistance** : `https://github.com/PetitOursManu/Correcty/issues`
-**Politique de confidentialité** : `https://correcty.example.org/confidentialite`
+**Politique de confidentialité** : `https://petitoursmanu.github.io/Correcty/confidentialite.html`
 
 **Visuels** (dossier `visuels/`) :
 
@@ -116,7 +116,7 @@ Les boutiques examinent surtout l'accès à **tous les sites** : les textes ci-d
 >
 > Test setup:
 > 1. After installing, open the extension options (right-click the toolbar icon → Options).
-> 2. Server address: https://correcty.example.org — Access token: <TOKEN_RELECTEURS> — click "Enregistrer", then "Tester la connexion" (it should say "Connexion réussie").
+> 2. Server address: <ADRESSE_DU_SERVEUR> — Access token: <TOKEN_RELECTEURS> — click "Enregistrer", then "Tester la connexion" (it should say "Connexion réussie").
 > 3. Type in any multi-line text field of any website (for example a comment box, or a test page with a `<textarea>`): « Je suis aller au marché hier. Les enfant mange des pommes. » Errors are underlined after about one second; click an underlined word to see suggestions.
 > 4. Click the Correcty toolbar icon to open the side panel: "Lancer la relecture IA" (AI review) and "Reformuler" (rewrite) work on the text field you last used.
 >

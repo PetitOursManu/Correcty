@@ -78,8 +78,8 @@ const erreur = (status: number, code: string, message: string): ReponseApi => ({
 export async function appelerApi(route: RouteApi, corps?: Record<string, unknown>): Promise<ReponseApi> {
   await strategiePrete; // au premier démarrage, le token peut venir de la stratégie
   const { reglages } = await lireReglages();
-  if (!reglages.token) {
-    return erreur(0, "non_configure", "Correcty n'est pas configuré : saisissez le token dans les options de l'extension.");
+  if (!reglages.token || !reglages.serveur) {
+    return erreur(0, "non_configure", "Correcty n'est pas configuré : saisissez l'adresse du serveur et le token dans les options de l'extension.");
   }
   if (tokenRefuse === reglages.token) {
     return erreur(401, "unauthorized", "Token refusé par le serveur : vérifiez-le dans les options de l'extension.");

@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Logo } from "../../../web/src/components/Logo";
 import type { ConfigApp } from "../../../web/src/types";
 import { api } from "../commun/api";
-import { lireReglages, normaliserServeur, type CleGereable, type Reglages } from "../commun/reglages";
+import { lireReglages, normaliserServeur, URL_CONFIDENTIALITE, type CleGereable, type Reglages } from "../commun/reglages";
 import { AccesSites } from "./AccesSites";
 
 const champ =
@@ -36,7 +36,7 @@ export function Options() {
     if (!reglages) return;
     const serveur = normaliserServeur(reglages.serveur);
     if (!serveur) {
-      setMessage({ type: "erreur", texte: "Adresse du serveur invalide (ex. https://correcty.exemple.fr)." });
+      setMessage({ type: "erreur", texte: "Saisissez l'adresse de votre serveur Correcty (ex. https://correcty.example.org)." });
       return;
     }
     const aEnregistrer: Partial<Reglages> = { actif: reglages.actif, sitesEnPause: reglages.sitesEnPause };
@@ -74,6 +74,7 @@ export function Options() {
           <input
             id="serveur"
             type="url"
+            placeholder="https://correcty.example.org"
             className={champ}
             value={reglages.serveur}
             disabled={gere("serveur")}
@@ -181,7 +182,7 @@ export function Options() {
         </div>
       </form>
       <p className="mt-8 text-sm text-slate-700">
-        <a className="text-blue-800 underline" href={`${reglages.serveur}/confidentialite`} target="_blank" rel="noreferrer">
+        <a className="text-blue-800 underline" href={URL_CONFIDENTIALITE} target="_blank" rel="noreferrer">
           Politique de confidentialité
         </a>
       </p>

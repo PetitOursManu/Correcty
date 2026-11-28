@@ -70,7 +70,7 @@ async function demarrer(): Promise<void> {
   const appliquerReglages = async () => {
     const { reglages } = await lireReglages();
     const etaitActif = actif;
-    actif = actifSur(reglages, HOTE) && reglages.token !== "";
+    actif = actifSur(reglages, HOTE) && reglages.token !== "" && reglages.serveur !== "";
     if (etaitActif && !actif) toutArreter();
     // Activation (chargement de la page ou fin de pause) : le champ où se trouve
     // déjà le curseur est pris en charge et son contenu vérifié immédiatement.

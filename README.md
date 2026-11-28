@@ -4,7 +4,7 @@
 
 # Correcty
 
-Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé pour relire les textes de communication d'un établissement : publications sur les réseaux sociaux, articles de magazine, documents internes.
+Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé pour relire les textes de communication d'une association ou d'un établissement : publications sur les réseaux sociaux, articles de magazine, documents internes.
 
 - **Orthographe, grammaire, ponctuation, typographie** : moteur [LanguageTool](https://languagetool.org) open source, exécuté sur votre serveur.
 - **Reformulation et suggestions de style** : un LLM au choix (OpenRouter, service compatible OpenAI comme Ollama ou Mistral, ou Anthropic), facultatif.
@@ -313,7 +313,7 @@ Pour la **relecture par les boutiques**, ajoutez un token temporaire à `APP_ACC
 
 ### Firefox
 
-Même code que pour Edge/Chrome, construit dans `extension/dist-firefox` avec un manifeste adapté : script d'arrière-plan au lieu du service worker, barre latérale native (`sidebar_action`), identifiant `correcty@example.org` et déclaration des données transmises (contenu des champs, communications personnelles) affichée par Firefox à l'installation. Pour l'essayer : `about:debugging` → « Ce Firefox » → « Charger un module complémentaire temporaire » → `extension/dist-firefox/manifest.json`.
+Même code que pour Edge/Chrome, construit dans `extension/dist-firefox` avec un manifeste adapté : script d'arrière-plan au lieu du service worker, barre latérale native (`sidebar_action`), identifiant Gecko `{3c6b8210-c62e-4c5b-9318-1fc65f380fb8}` et déclaration des données transmises (contenu des champs, communications personnelles) affichée par Firefox à l'installation. Pour l'essayer : `about:debugging` → « Ce Firefox » → « Charger un module complémentaire temporaire » → `extension/dist-firefox/manifest.json`.
 
 Différence d'usage : Firefox n'autorise l'ouverture de la barre latérale que depuis son interface ; le lien « ✨ Relecture IA » de la carte invite donc à cliquer sur l'icône Correcty de la barre d'outils.
 
@@ -355,7 +355,7 @@ Les quotas par poste (en-tête `X-Correcty-Client` de l'extension) restent disti
 - Correcty **n'enregistre aucun texte** : pas de base de données, pas de fichier, pas de cache. Les journaux ne contiennent que des métadonnées (route, statut HTTP, durée, **longueur** du texte, type d'erreur du fournisseur). Un test automatisé le vérifie.
 - Ce qui est transmis au LLM : le texte et les consignes de reformulation, rien d'autre (ni token, ni adresse IP de l'utilisateur, ni identifiant).
 - Ce que le fournisseur en fait dépend de **ses** conditions : vérifiez la politique de conservation de votre fournisseur. Avec OpenRouter, `OPENROUTER_DATA_COLLECTION=deny` exclut les fournisseurs qui conservent ou réutilisent les données. Avec un modèle auto-hébergé (`openai-compatible` + Ollama), rien ne sort du serveur.
-- Recommandation pour l'établissement : ne pas soumettre à la reformulation de données personnelles sensibles (santé, situation des personnes accompagnées). La page **À propos** de l'interface le rappelle aux utilisateurs.
+- Recommandation : ne pas soumettre à la reformulation de données personnelles sensibles (santé, situation des personnes accompagnées). La page **À propos** de l'interface le rappelle aux utilisateurs.
 
 ---
 

@@ -8,7 +8,7 @@ import type { ErreurTexte } from "../../lib/types.js";
 import type { ServiceLlm } from "./index.js";
 import {
   messageTexte,
-  PROMPT_STYLE,
+  promptStyle,
   promptReformulation,
   TYPES_SUGGESTION,
   type ModeReformulation,
@@ -110,9 +110,10 @@ export async function reformuler(
   texte: string,
   mode: ModeReformulation,
   maxTokens: number,
+  contexte?: string,
 ): Promise<{ rewritten: string; warnings: string[] }> {
   const brut = await llm.complete(
-    { system: promptReformulation(mode), user: messageTexte(texte), maxTokens },
+    { system: promptReformulation(mode, contexte), user: messageTexte(texte), maxTokens },
     `rewrite:${mode}`,
   );
   const rewritten = nettoyerReformulation(brut, texte);
@@ -200,7 +201,12 @@ export function convertirSuggestions(texte: string, json: unknown): ErreurTexte[
   return erreurs;
 }
 
-export async function suggestionsStyle(llm: ServiceLlm, texte: string, maxTokens: number): Promise<ErreurTexte[]> {
-  const brut = await llm.complete({ system: PROMPT_STYLE, user: messageTexte(texte), maxTokens }, "analyze");
+export async function suggestionsStyle(
+  llm: ServiceLlm,
+  texte: string,
+  maxTokens: number,
+  contexte?: string,
+): Promise<ErreurTexte[]> {
+  const brut = await llm.complete({ system: promptStyle(contexte), user: messageTexte(texte), maxTokens }, "analyze");
   return convertirSuggestions(texte, extraireJson(brut));
 }

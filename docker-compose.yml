@@ -35,6 +35,7 @@ services:
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-16000}
       LLM_EFFORT: ${LLM_EFFORT:-}
       OPENROUTER_DATA_COLLECTION: ${OPENROUTER_DATA_COLLECTION:-deny}
+      LLM_CONTEXTE: ${LLM_CONTEXTE:-}
     depends_on:
       languagetool:
         condition: service_healthy

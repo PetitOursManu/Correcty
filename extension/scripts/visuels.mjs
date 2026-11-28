@@ -23,7 +23,7 @@ const logo = `data:image/png;base64,${readFileSync(join(racine, "web/src/assets/
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TEXTE =
-  "Retour sur notre journée portes ouvertes\n\nJeudi dernier, les personnes accompagnées par l'établissement a présenté leur savoir-faire aux familles. " +
+  "Retour sur notre journée portes ouvertes\n\nJeudi dernier, les personnes accompagnées par l'association a présenté leur savoir-faire aux familles. " +
   "Les enfant de l'école voisine sont venu découvrir la blanchisserie et ils ont posés beaucoup de questions. Merci à tous ceux qui sont venu !";
 
 // Serveur Correcty de test et page de démonstration.

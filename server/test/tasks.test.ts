@@ -65,8 +65,8 @@ describe("garde-fou sur les chiffres", () => {
 
 describe("garde-fou sur les titres", () => {
   const ARTICLE =
-    "Retour sur notre journée portes ouvertes\n\nJeudi dernier, l'établissement a accueilli 120 visiteurs.\n\n" +
-    "Un atelier très apprécié\n\nLa blanchisserie a eu du succès.\n\n#établissement #Inclusion";
+    "Retour sur notre journée portes ouvertes\n\nJeudi dernier, l'association a accueilli 120 visiteurs.\n\n" +
+    "Un atelier très apprécié\n\nLa blanchisserie a eu du succès.\n\n#Association #Inclusion";
 
   it("repère le titre et les intertitres, mais pas les hashtags ni les phrases", () => {
     expect(extraireTitres(ARTICLE)).toEqual(["Retour sur notre journée portes ouvertes", "Un atelier très apprécié"]);
@@ -78,7 +78,7 @@ describe("garde-fou sur les titres", () => {
   });
 
   it("signale un titre supprimé par la reformulation (cas réel observé en FALC)", () => {
-    const falc = "Jeudi dernier, l'établissement a reçu 120 visiteurs.\n\nUn atelier très apprécié\n\nLa blanchisserie a plu.";
+    const falc = "Jeudi dernier, l'association a reçu 120 visiteurs.\n\nUn atelier très apprécié\n\nLa blanchisserie a plu.";
     const avertissements = verifierTitres(ARTICLE, falc);
     expect(avertissements).toHaveLength(1);
     expect(avertissements[0]).toContain("Retour sur notre journée portes ouvertes");
@@ -123,7 +123,7 @@ describe("convertirSuggestions", () => {
   });
 
   it("classe une faute d'accord signalée par le LLM en grammaire", () => {
-    const t = "Les personnes accompagnées par l'établissement a participé au forum.";
+    const t = "Les personnes accompagnées par l'association a participé au forum.";
     const [e] = convertirSuggestions(t, {
       suggestions: [{ extrait: "a", type: "accord", message: "Le sujet est « Les personnes ».", remplacement: "ont" }],
     });

@@ -230,7 +230,7 @@ describe("panneau latéral (IA)", () => {
     await page.reload();
     await page.click("#zone");
     await page.keyboard.type(
-      "Retour sur la fête\n\nLes personnes accompagnées par l'établissement a participé au forum. Merci à tous ceux qui sont venu !",
+      "Retour sur la fête\n\nLes personnes accompagnées par l'association a participé au forum. Merci à tous ceux qui sont venu !",
     );
     const tabId = await worker.evaluate(async (url) => (await chrome.tabs.query({ url }))[0]?.id, `http://localhost:${PORT_PAGES}/*`);
     panneau = await contexte.newPage();
@@ -248,7 +248,7 @@ describe("panneau latéral (IA)", () => {
     await panneau.getByRole("button", { name: "Lancer la relecture IA" }).click();
     await expect.poll(() => panneau.getByRole("button", { name: /par « ont »/ }).count(), { timeout: 60_000 }).toBeGreaterThan(0);
     await panneau.getByRole("button", { name: /par « ont »/ }).first().click();
-    await expect.poll(() => page.inputValue("#zone")).toContain("l'établissement ont participé");
+    await expect.poll(() => page.inputValue("#zone")).toContain("l'association ont participé");
   });
 
   it("reformulation FALC : remplace le contenu du champ", async (ctx) => {

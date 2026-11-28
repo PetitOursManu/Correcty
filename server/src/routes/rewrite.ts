@@ -26,7 +26,7 @@ export function rewriteRouter(config: Config, llm: ServiceLlm): Router {
       );
     }
 
-    const { rewritten, warnings } = await reformuler(llm, text, mode, config.LLM_MAX_TOKENS);
+    const { rewritten, warnings } = await reformuler(llm, text, mode, config.LLM_MAX_TOKENS, config.LLM_CONTEXTE);
     res.json({ original: text, rewritten, mode, diff: diffMots(text, rewritten), warnings });
   });
 

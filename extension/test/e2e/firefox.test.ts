@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ID_FIREFOX } from "../../scripts/manifestes.mjs";
 import { PORT_API_TEST, PORT_PAGES_TEST, TOKEN_TEST } from "./parametres.mjs";
 
 const FIREFOX = process.env.CORRECTY_FIREFOX ?? "C:/Program Files/Mozilla Firefox/firefox.exe";
@@ -99,7 +100,7 @@ beforeAll(async () => {
     headless: true,
     // Nécessaire pour piloter les pages de l'extension (panneau) via WebDriver BiDi.
     env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
-    extraPrefsFirefox: { "extensions.webextensions.uuids": JSON.stringify({ "correcty@example.org": UUID }) },
+    extraPrefsFirefox: { "extensions.webextensions.uuids": JSON.stringify({ [ID_FIREFOX]: UUID }) },
   });
   await navigateur.installExtension(DIST);
   page = await navigateur.newPage();
@@ -160,7 +161,7 @@ describe.skipIf(!FIREFOX_PRESENT)("Firefox : panneau latéral (IA)", () => {
   beforeAll(async () => {
     await page.reload();
     await page.click("#zone");
-    await page.keyboard.type("Retour sur la fête\n\nLes personnes accompagnées par l'établissement a participé au forum.");
+    await page.keyboard.type("Retour sur la fête\n\nLes personnes accompagnées par l'association a participé au forum.");
     // Le pilote ne peut pas ouvrir une page interne d'extension : un second onglet
     // (page web) y navigue lui-même ; la version de test rend le panneau accessible.
     panneau = await navigateur.newPage();
@@ -187,6 +188,6 @@ describe.skipIf(!FIREFOX_PRESENT)("Firefox : panneau latéral (IA)", () => {
       }, motif);
     await attendre(() => cliquer("Lancer la relecture IA"), 10_000, "bouton de relecture indisponible");
     await attendre(() => cliquer("par « ont »"), 60_000, "suggestion « ont » absente");
-    await attendre(async () => (await page.$eval("#zone", (z) => (z as HTMLTextAreaElement).value)).includes("l'établissement ont participé"), 10_000, "correction IA non appliquée");
+    await attendre(async () => (await page.$eval("#zone", (z) => (z as HTMLTextAreaElement).value)).includes("l'association ont participé"), 10_000, "correction IA non appliquée");
   });
 });

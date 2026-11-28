@@ -40,7 +40,7 @@ describe("localiserExtrait", () => {
   });
 
   it("respecte les limites de mots (un mot court n'est pas trouvé au milieu d'un autre)", () => {
-    const t = "Les personnes accompagnées par l'établissement a participé.";
+    const t = "Les personnes accompagnées par l'association a participé.";
     expect(localiserExtrait(t, "a")).toEqual({ offset: t.indexOf(" a ") + 1, length: 1 });
     expect(localiserExtrait("Le marchand vend.", "marché")).toBeNull();
     expect(localiserExtrait("Il est venu.", "es")).toBeNull();
