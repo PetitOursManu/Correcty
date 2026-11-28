@@ -7,9 +7,11 @@ import {
   convertirSuggestions,
   extraireJson,
   extraireNombres,
+  extraireTitres,
   MAX_SUGGESTIONS,
   nettoyerReformulation,
   verifierNombres,
+  verifierTitres,
 } from "../src/services/llm/tasks.js";
 import { LlmError } from "../src/services/llm/types.js";
 
@@ -58,6 +60,33 @@ describe("garde-fou sur les chiffres", () => {
     expect(avertissements).toHaveLength(1);
     expect(avertissements[0]).toContain("85");
     expect(avertissements[0]).toContain("12");
+  });
+});
+
+describe("garde-fou sur les titres", () => {
+  const ARTICLE =
+    "Retour sur notre journée portes ouvertes\n\nJeudi dernier, l'établissement a accueilli 120 visiteurs.\n\n" +
+    "Un atelier très apprécié\n\nLa blanchisserie a eu du succès.\n\n#établissement #Inclusion";
+
+  it("repère le titre et les intertitres, mais pas les hashtags ni les phrases", () => {
+    expect(extraireTitres(ARTICLE)).toEqual(["Retour sur notre journée portes ouvertes", "Un atelier très apprécié"]);
+  });
+
+  it("ne prend pas pour un titre une dernière ligne sans point, ni un texte d'une seule ligne", () => {
+    expect(extraireTitres("Bonjour à tous\n\nMerci de votre venue\n\nÀ bientôt")).toEqual(["Bonjour à tous", "Merci de votre venue"]);
+    expect(extraireTitres("Un texte sans point final")).toEqual([]);
+  });
+
+  it("signale un titre supprimé par la reformulation (cas réel observé en FALC)", () => {
+    const falc = "Jeudi dernier, l'établissement a reçu 120 visiteurs.\n\nUn atelier très apprécié\n\nLa blanchisserie a plu.";
+    const avertissements = verifierTitres(ARTICLE, falc);
+    expect(avertissements).toHaveLength(1);
+    expect(avertissements[0]).toContain("Retour sur notre journée portes ouvertes");
+  });
+
+  it("accepte un titre conservé ou simplifié", () => {
+    const simplifie = "Notre journée portes ouvertes\n\nJeudi, 120 visiteurs.\n\nUn atelier apprécié\n\nSuccès.";
+    expect(verifierTitres(ARTICLE, simplifie)).toEqual([]);
   });
 });
 

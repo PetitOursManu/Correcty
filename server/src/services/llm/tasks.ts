@@ -70,6 +70,41 @@ export function verifierNombres(original: string, reformule: string): string[] {
   ];
 }
 
+/**
+ * Lignes qui ressemblent à un titre ou un intertitre : courtes, isolées par des
+ * lignes vides, sans ponctuation finale, et suivies d'au moins une ligne de texte.
+ * (Les hashtags, mentions et puces ne sont pas des titres.)
+ */
+export function extraireTitres(texte: string): string[] {
+  const lignes = texte.split(/\r?\n/).map((l) => l.trim());
+  const derniereNonVide = lignes.findLastIndex((l) => l !== "");
+  return lignes.filter((l, i) => {
+    if (l.length < 3 || l.length > 100) return false;
+    if (/[.!?…:;,]$/.test(l) || /^[-*•#@]/.test(l)) return false;
+    const isoleeAvant = i === 0 || lignes[i - 1] === "";
+    const isoleeApres = lignes[i + 1] === "";
+    return isoleeAvant && isoleeApres && i < derniereNonVide;
+  });
+}
+
+/** Mots significatifs (4 lettres ou plus), en minuscules. */
+const motsSignificatifs = (texte: string) =>
+  (texte.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((m) => m.normalize("NFC"));
+
+/**
+ * Garde-fou : un titre de l'original dont la majorité des mots a disparu de la
+ * reformulation a probablement été supprimé. (Un titre simplifié garde ses mots clés.)
+ */
+export function verifierTitres(original: string, reformule: string): string[] {
+  const presents = new Set(motsSignificatifs(reformule));
+  const perdus = extraireTitres(original).filter((titre) => {
+    const mots = motsSignificatifs(titre);
+    if (mots.length === 0) return false;
+    return mots.filter((m) => presents.has(m)).length < mots.length / 2;
+  });
+  return perdus.map((t) => `Vérifiez le titre : « ${t} » semble avoir disparu de la reformulation.`);
+}
+
 export async function reformuler(
   llm: ServiceLlm,
   texte: string,
@@ -82,7 +117,7 @@ export async function reformuler(
   );
   const rewritten = nettoyerReformulation(brut, texte);
   if (rewritten === "") throw new LlmError("invalid_response");
-  return { rewritten, warnings: verifierNombres(texte, rewritten) };
+  return { rewritten, warnings: [...verifierNombres(texte, rewritten), ...verifierTitres(texte, rewritten)] };
 }
 
 // ---------------------------------------------------------------------------
