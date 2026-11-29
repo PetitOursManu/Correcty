@@ -26,6 +26,7 @@ services:
       AUTH_FAILURES_PER_15_MIN: ${AUTH_FAILURES_PER_15_MIN:-100}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      CORS_PANNEAU_OFFICE: ${CORS_PANNEAU_OFFICE-https://petitoursmanu.github.io}
       TRUST_PROXY: ${TRUST_PROXY:-1}
       ENABLE_LLM: ${ENABLE_LLM:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}

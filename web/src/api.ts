@@ -1,7 +1,9 @@
 /**
  * Client de l'API Correcty. Par défaut, le token d'accès est conservé en
- * sessionStorage : il disparaît à la fermeture de l'onglet. Le complément Office
- * choisit le localStorage (le panneau est rouvert souvent) et un identifiant de poste.
+ * sessionStorage : il disparaît à la fermeture de l'onglet, et l'API est sur la
+ * même origine que la page. Le complément Office choisit le localStorage (le
+ * panneau est rouvert souvent) et un identifiant de poste ; hébergé hors du
+ * serveur (GitHub Pages), il indique aussi l'adresse du serveur.
  */
 import type {
   ConfigApp,
@@ -13,19 +15,27 @@ import type {
 
 const CLE_TOKEN = "correcty.token";
 
-const reglagesClient: { stockage: () => Storage; idClient?: string } = { stockage: () => sessionStorage };
+const reglagesClient: { stockage: () => Storage; idClient?: string; serveur: string } = {
+  stockage: () => sessionStorage,
+  serveur: "",
+};
 
 /**
- * Change l'emplacement du token et ajoute l'identifiant du poste (en-tête
- * X-Correcty-Client : chaque poste a alors son propre quota sur le serveur).
+ * Change l'emplacement du token, ajoute l'identifiant du poste (en-tête
+ * X-Correcty-Client : chaque poste a alors son propre quota sur le serveur) et,
+ * pour une page hébergée ailleurs, l'adresse du serveur Correcty.
  */
-export function configurerClient(options: { stockage?: Storage; idClient?: string }): void {
+export function configurerClient(options: { stockage?: Storage; idClient?: string; serveur?: string }): void {
   if (options.stockage) {
     const stockage = options.stockage;
     reglagesClient.stockage = () => stockage;
   }
-  reglagesClient.idClient = options.idClient;
+  if (options.idClient !== undefined) reglagesClient.idClient = options.idClient;
+  if (options.serveur !== undefined) reglagesClient.serveur = options.serveur.replace(/\/+$/, "");
 }
+
+/** Adresse complète d'une route de l'API (relative si l'API est sur la même origine). */
+export const urlApi = (chemin: string) => `${reglagesClient.serveur}/api${chemin}`;
 
 export const token = {
   lire: () => reglagesClient.stockage().getItem(CLE_TOKEN),
@@ -53,7 +63,7 @@ async function appeler<T>(chemin: string, options: { method?: string; body?: unk
 
   let reponse: Response;
   try {
-    reponse = await fetch(`/api${chemin}`, {
+    reponse = await fetch(urlApi(chemin), {
       method: options.method ?? (options.body ? "POST" : "GET"),
       headers: {
         Authorization: `Bearer ${jeton}`,
@@ -65,7 +75,13 @@ async function appeler<T>(chemin: string, options: { method?: string; body?: unk
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
-    throw new ApiError(0, "network", "Impossible de joindre le serveur. Vérifiez votre connexion.");
+    throw new ApiError(
+      0,
+      "network",
+      reglagesClient.serveur
+        ? "Impossible de joindre le serveur Correcty : vérifiez son adresse et votre connexion."
+        : "Impossible de joindre le serveur. Vérifiez votre connexion.",
+    );
   }
 
   const json = (await reponse.json().catch(() => null)) as { error?: string; message?: string } | null;
@@ -77,6 +93,8 @@ async function appeler<T>(chemin: string, options: { method?: string; body?: unk
 
 export const api = {
   config: (jeton?: string) => appeler<ConfigApp>("/config", { jeton }),
+  /** État public du serveur (sans token). */
+  sante: async (): Promise<{ languagetool?: { status?: string } }> => (await fetch(urlApi("/health"))).json(),
   check: (text: string, language: string, signal?: AbortSignal) =>
     appeler<ResultatCheck>("/check", { body: { text, language }, signal }),
   analyze: (text: string, language: string, signal?: AbortSignal) =>

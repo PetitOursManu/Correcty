@@ -26,6 +26,9 @@ const texteOptionnel = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === "" ? undefined : v.trim()));
 
+/** Panneau Office publié par le projet (GitHub Pages). */
+export const ORIGINE_PANNEAU_OFFICE = "https://petitoursmanu.github.io";
+
 const schema = z.object({
   NODE_ENV: z.string().optional().default("production"),
   PORT: entier(3000),
@@ -69,6 +72,19 @@ const schema = z.object({
   // Adresse publique du serveur (ex. https://correcty.example.org), utilisée dans le manifeste
   // du complément Office. Facultative : par défaut, l'adresse de la requête.
   PUBLIC_URL: texteOptionnel.pipe(z.url({ protocol: /^https?$/, error: "PUBLIC_URL doit être une URL http(s)" }).optional()),
+
+  // Origine du panneau Office officiel (GitHub Pages du projet, publié sur Microsoft Marketplace),
+  // autorisée à appeler l'API (CORS) ; le token reste exigé. Vide = panneau officiel refusé.
+  CORS_PANNEAU_OFFICE: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined ? ORIGINE_PANNEAU_OFFICE : v.trim().replace(/\/+$/, "")))
+    .pipe(
+      z.union([
+        z.literal(""),
+        z.url({ protocol: /^https?$/, error: "CORS_PANNEAU_OFFICE doit être une origine http(s) (ex. https://exemple.github.io)" }),
+      ]),
+    ),
 
   // Nombre de proxys de confiance devant l'app (Traefik = 1) : nécessaire pour
   // que le rate limiting voie la vraie IP du client et non celle de Traefik.

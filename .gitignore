@@ -18,3 +18,7 @@ extension/test/e2e/captures/
 *.pem
 extension/paquet/
 extension/dist-firefox/
+
+# Site GitHub Pages (panneau Office publié), construit par scripts/site-pages.ts
+_site/
+web/dist-pages/

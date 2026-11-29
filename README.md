@@ -148,6 +148,7 @@ Toutes les variables sont dans [.env.example](.env.example). Sur Coolify, elles 
 | `AUTH_FAILURES_PER_15_MIN` | `100` | Échecs d'authentification tolérés par IP sur 15 min (anti brute-force) ; au-delà, l'IP est bloquée 15 min. |
 | `CORS_ORIGINS` | *(vide)* | Origines autorisées à appeler l'API depuis un autre domaine, séparées par des virgules. Vide = même origine uniquement (recommandé). |
 | `PUBLIC_URL` | *(vide)* | Adresse publique du serveur (ex. `https://correcty.example.org`), écrite dans le manifeste du [complément Office](#complément-office-word-outlook). Vide = adresse utilisée pour télécharger le manifeste (suffit derrière Traefik). |
+| `CORS_PANNEAU_OFFICE` | `https://petitoursmanu.github.io` | Origine du [panneau Office publié](#version-publiée-du-panneau-github-pages-microsoft-marketplace), autorisée à appeler l'API (le token reste exigé). Vide = refusé. |
 | `TRUST_PROXY` | `1` | Nombre de proxys devant l'application (Traefik = 1). Voir [Sécurité](#sécurité). |
 | `ENABLE_LLM` | `false` | Active la reformulation et les suggestions de style. |
 | `LLM_PROVIDER` | `openrouter` | `openrouter`, `openai-compatible` ou `anthropic`. |
@@ -355,6 +356,15 @@ Pour ne pas voir les mêmes fautes soulignées deux fois (par Word et par Correc
 - **Manifestes** (fichiers d'installation) : `https://<votre-serveur>/office/manifeste-word.xml` et `…/office/manifeste-outlook.xml`, générés avec l'adresse du serveur (ou `PUBLIC_URL`).
 - **Token** : saisi une fois dans le panneau, mémorisé sur le poste ; « Se déconnecter » l'efface. Chaque poste a son propre quota (comme l'extension).
 - **Sécurité** : seules les pages `/office/` peuvent être affichées dans Office (domaines de Microsoft) et charger `office.js` depuis le CDN de Microsoft ; le reste du site garde ses protections habituelles.
+
+### Version publiée du panneau (GitHub Pages, Microsoft Marketplace)
+
+Pour une installation sans votre adresse (et, à terme, depuis Microsoft Marketplace), le panneau est aussi publié sur le site GitHub Pages du projet, avec ses propres manifestes :
+
+- `https://petitoursmanu.github.io/Correcty/office/manifeste-word.xml`
+- `https://petitoursmanu.github.io/Correcty/office/manifeste-outlook.xml`
+
+Ce panneau ne connaît aucun serveur : à la première ouverture, l'utilisateur saisit **l'adresse de son serveur Correcty et son token** (mémorisés sur le poste, comme dans l'extension). Il appelle ensuite ce serveur directement ; le serveur l'y autorise par défaut (`CORS_PANNEAU_OFFICE`, voir [Configuration](#configuration)), le token restant exigé pour chaque requête. Le site est reconstruit à chaque push sur `main` (workflow `.github/workflows/pages.yml`, script `scripts/site-pages.ts`).
 
 ### Installer le complément pour l'essayer (sans droits administrateur)
 

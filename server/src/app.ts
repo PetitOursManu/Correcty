@@ -37,12 +37,15 @@ export function createApp(config: Config, deps: Dependances): express.Express {
   app.use(helmet());
   app.use(requestLog);
 
-  // CORS : désactivé par défaut (même origine). Activé seulement pour les origines listées.
-  if (config.CORS_ORIGINS.length > 0) {
+  // CORS : l'application et l'extension n'en ont pas besoin (même origine / service worker).
+  // Origines autorisées : celles listées, plus le panneau Office officiel (GitHub Pages),
+  // qui appelle le serveur choisi par l'utilisateur. Le token reste exigé.
+  const origines = [...config.CORS_ORIGINS, ...(config.CORS_PANNEAU_OFFICE ? [config.CORS_PANNEAU_OFFICE] : [])];
+  if (origines.length > 0) {
     app.use(
       "/api",
       cors({
-        origin: config.CORS_ORIGINS,
+        origin: origines,
         methods: ["GET", "POST"],
         allowedHeaders: ["Authorization", "Content-Type", "X-Correcty-Client"],
         maxAge: 600,

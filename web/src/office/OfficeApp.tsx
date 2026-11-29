@@ -14,6 +14,8 @@ import { CorrectionWord } from "./CorrectionWord";
 import { IaWord } from "./IaWord";
 import { Onglets } from "./Onglets";
 import { PanneauOutlook } from "./PanneauOutlook";
+import { PANNEAU_AUTONOME, serveurMemorise } from "./autonome";
+import { ConnexionServeur } from "./ConnexionServeur";
 import { demarrerOffice, type InfoOffice } from "./office";
 
 const AIDE_TOKEN =
@@ -25,7 +27,8 @@ const bouton =
 export function OfficeApp() {
   const [office, setOffice] = useState<InfoOffice | null>(null);
   const [config, setConfig] = useState<ConfigApp | null>(null);
-  const [verification, setVerification] = useState(() => token.lire() !== null);
+  // Token déjà mémorisé (et, pour la version GitHub Pages, adresse du serveur) : revérifiés à l'ouverture.
+  const [verification, setVerification] = useState(() => token.lire() !== null && (!PANNEAU_AUTONOME || serveurMemorise.lire() !== ""));
   const [message, setMessage] = useState<string | undefined>();
 
   useEffect(() => {
@@ -68,7 +71,11 @@ export function OfficeApp() {
           Chargement…
         </p>
       ) : !config ? (
-        <TokenGate compact aide={AIDE_TOKEN} message={message} onValide={setConfig} />
+        PANNEAU_AUTONOME ? (
+          <ConnexionServeur message={message} onValide={setConfig} />
+        ) : (
+          <TokenGate compact aide={AIDE_TOKEN} message={message} onValide={setConfig} />
+        )
       ) : (
         <main className="flex flex-1 flex-col gap-4 p-4">
           {office.hote === "word" && (
@@ -101,8 +108,8 @@ function EtatServeur({ config }: { config: ConfigApp }) {
   // État de LanguageTool : route publique /api/health (null = vérification en cours).
   const [correction, setCorrection] = useState<boolean | null>(null);
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json() as Promise<{ languagetool?: { status?: string } }>)
+    api
+      .sante()
       .then((etat) => setCorrection(etat.languagetool?.status === "ok"))
       .catch(() => setCorrection(false));
   }, []);
@@ -119,7 +126,7 @@ function EtatServeur({ config }: { config: ConfigApp }) {
         Serveur : {correction === false ? "correction indisponible" : "✓ connecté"}
       </summary>
       <ul className="mt-1 space-y-0.5">
-        <li>✓ Connecté à Correcty</li>
+        <li>✓ Connecté à Correcty{PANNEAU_AUTONOME && ` (${serveurMemorise.lire()})`}</li>
         <li>
           Correction :{" "}
           {correction === null ? "vérification…" : correction ? "disponible" : "indisponible pour le moment (LanguageTool ne répond pas)"}

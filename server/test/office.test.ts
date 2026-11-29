@@ -182,7 +182,62 @@ describe("routes du complément", () => {
   });
 });
 
+describe("panneau Office publié (GitHub Pages)", () => {
+  const OFFICIEL = "https://petitoursmanu.github.io";
+  const demarrerAvec = async (surcharge: Record<string, string> = {}) => {
+    const cfg = config(surcharge);
+    return ecouter(createApp(cfg, { languageTool: lt, llm: createServiceLlm(cfg, null), servirFrontend: false }));
+  };
+  const preflight = (url: string, origine: string) =>
+    fetch(`${url}/api/check`, {
+      method: "OPTIONS",
+      headers: { Origin: origine, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type,x-correcty-client" },
+    });
+
+  it("peut appeler l'API depuis son adresse officielle", async () => {
+    const s = await demarrerAvec();
+    try {
+      const r = await preflight(s.url, OFFICIEL);
+      expect(r.headers.get("access-control-allow-origin")).toBe(OFFICIEL);
+      expect(r.headers.get("access-control-allow-headers")?.toLowerCase()).toContain("authorization");
+      // Le token reste exigé.
+      const sansToken = await fetch(`${s.url}/api/config`, { headers: { Origin: OFFICIEL } });
+      expect(sansToken.status).toBe(401);
+    } finally {
+      s.serveur.close();
+    }
+  });
+
+  it("aucune autre origine n'est autorisée", async () => {
+    const s = await demarrerAvec();
+    try {
+      const r = await preflight(s.url, "https://pirate.example.org");
+      expect(r.headers.get("access-control-allow-origin")).toBeNull();
+    } finally {
+      s.serveur.close();
+    }
+  });
+
+  it("peut être refusé (CORS_PANNEAU_OFFICE vide) ou remplacé", async () => {
+    const refuse = await demarrerAvec({ CORS_PANNEAU_OFFICE: "" });
+    const autre = await demarrerAvec({ CORS_PANNEAU_OFFICE: "https://exemple.github.io/" });
+    try {
+      expect((await preflight(refuse.url, OFFICIEL)).headers.get("access-control-allow-origin")).toBeNull();
+      expect((await preflight(autre.url, "https://exemple.github.io")).headers.get("access-control-allow-origin")).toBe(
+        "https://exemple.github.io",
+      );
+    } finally {
+      refuse.serveur.close();
+      autre.serveur.close();
+    }
+  });
+});
+
 describe("configuration", () => {
+  it("refuse une adresse de panneau Office invalide", () => {
+    expect(() => config({ CORS_PANNEAU_OFFICE: "pas une url" })).toThrow(/CORS_PANNEAU_OFFICE/);
+  });
+
   it("refuse une PUBLIC_URL invalide", () => {
     expect(() => config({ PUBLIC_URL: "ftp://exemple" })).toThrow(/PUBLIC_URL/);
   });
