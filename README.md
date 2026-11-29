@@ -357,32 +357,41 @@ Pour ne pas voir les mêmes fautes soulignées deux fois (par Word et par Correc
 - **Token** : saisi une fois dans le panneau, mémorisé sur le poste ; « Se déconnecter » l'efface. Chaque poste a son propre quota (comme l'extension).
 - **Sécurité** : seules les pages `/office/` peuvent être affichées dans Office (domaines de Microsoft) et charger `office.js` depuis le CDN de Microsoft ; le reste du site garde ses protections habituelles.
 
-### Version publiée du panneau (GitHub Pages, Microsoft Marketplace)
+### Version publiée du panneau (GitHub Pages)
 
-Pour une installation sans votre adresse (et, à terme, depuis Microsoft Marketplace), le panneau est aussi publié sur le site GitHub Pages du projet, avec ses propres manifestes :
+Pour une installation sans votre adresse, le panneau est aussi publié sur le site GitHub Pages du projet, avec ses propres manifestes :
 
 - `https://petitoursmanu.github.io/Correcty/office/manifeste-word.xml`
 - `https://petitoursmanu.github.io/Correcty/office/manifeste-outlook.xml`
 
 Ce panneau ne connaît aucun serveur : à la première ouverture, l'utilisateur saisit **l'adresse de son serveur Correcty et son token** (mémorisés sur le poste, comme dans l'extension). Il appelle ensuite ce serveur directement ; le serveur l'y autorise par défaut (`CORS_PANNEAU_OFFICE`, voir [Configuration](#configuration)), le token restant exigé pour chaque requête. Le site est reconstruit à chaque push sur `main` (workflow `.github/workflows/pages.yml`, script `scripts/site-pages.ts`).
 
-### Installer le complément pour l'essayer (sans droits administrateur)
+> Microsoft Marketplace n'est pas une option pour l'instant : la publication y exige un compte professionnel Microsoft Entra et une entreprise vérifiée, les comptes Microsoft personnels sont refusés.
+
+### Installer le complément (sans droits administrateur)
+
+**Word pour Windows** : dans une fenêtre PowerShell (menu Démarrer → « PowerShell »), collez la ligne qui correspond à votre cas :
+
+```powershell
+# Panneau servi par votre serveur Correcty (rien d'autre à saisir que le token) :
+irm https://<votre-serveur>/office/installer.ps1 | iex
+
+# Version publiée du panneau (adresse du serveur et token demandés à la première ouverture) :
+irm https://petitoursmanu.github.io/Correcty/office/installer.ps1 | iex
+```
+
+Le script télécharge le manifeste dans `%LOCALAPPDATA%\Correcty\` et le déclare pour **votre seule session Windows** (clé `HKCU\Software\Microsoft\Office\16.0\WEF\Developer`, valeur `Correcty`) : ni droits administrateur, ni effet sur les autres utilisateurs du poste. Il vérifie que le fichier téléchargé est bien le manifeste de Correcty avant de le déclarer, et ne touche pas aux autres compléments. Le script se lit dans le navigateur avant d'être lancé (ouvrez simplement l'adresse). Rouvrez ensuite Word : le bouton Correcty est dans l'onglet Accueil.
+
+- Pour qui n'ouvre jamais PowerShell : `https://<votre-serveur>/office/installer-word.cmd` télécharge un fichier à double-cliquer qui fait la même chose (Windows peut demander de confirmer l'exécution d'un fichier téléchargé).
+- Pour désinstaller : `irm https://<votre-serveur>/office/desinstaller.ps1 | iex` (ou l'adresse GitHub Pages), puis rouvrez Word.
+- Relancer l'installation est sans risque : elle remplace la déclaration précédente, y compris une installation manuelle sous le nom `Correcty`.
+- Si le bouton n'apparaît pas, les compléments de ce type sont peut-être désactivés sur le poste.
 
 **Word pour le web** : Insertion → Compléments → Mes compléments → *Charger mon complément* → choisir le manifeste téléchargé.
 
-**Word pour Windows** : téléchargez le manifeste dans un dossier qui ne bougera pas, puis déclarez-le pour votre seule session Windows (Word fermé) :
-
-```powershell
-$manifeste = "$env:USERPROFILE\Documents\Correcty\correcty-word.xml"
-New-Item -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Force | Out-Null
-New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer" -Name "Correcty" -Value $manifeste -PropertyType String -Force | Out-Null
-```
-
-Au prochain démarrage de Word, le bouton Correcty apparaît dans l'onglet Accueil. Pour le retirer : supprimez la valeur `Correcty` de cette clé.
-
 **Outlook** (manifeste : `https://<votre-serveur>/office/manifeste-outlook.xml`) : nouvel Outlook ou Outlook sur le web → *Applications* (ou *Obtenir des compléments*) → *Mes compléments* → *Ajouter un complément personnalisé* → *Ajouter à partir du fichier* (raccourci : [aka.ms/olksideload](https://aka.ms/olksideload)). Outlook classique : *Fichier → Gérer les compléments* ouvre la même page. Le complément est lié à votre boîte aux lettres : il apparaît ensuite dans tous vos Outlook. Avec un serveur Exchange interne, l'ajout de compléments personnels peut avoir été désactivé par l'administrateur.
 
-**Après une mise à jour du complément** (nouvelle version du manifeste) : téléchargez à nouveau le manifeste au même endroit. Si Word affiche encore l'ancienne version, fermez Word et videz son cache des compléments (`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`).
+**Après une mise à jour du complément** (nouvelle version du manifeste) : relancez l'installation (ou, pour Word pour le web et Outlook, chargez à nouveau le manifeste). Si Word affiche encore l'ancienne version, fermez Word et videz son cache des compléments (`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`).
 
 ---
 

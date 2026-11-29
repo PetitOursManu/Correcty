@@ -1,5 +1,5 @@
 /**
- * Panneau « autonome » : version publiée sur GitHub Pages (Microsoft Marketplace),
+ * Panneau « autonome » : version publiée sur GitHub Pages,
  * hors de tout serveur Correcty. L'utilisateur y saisit l'adresse de son serveur
  * et son token ; les appels à l'API partent vers ce serveur (CORS).
  * Dans la version servie par le serveur Correcty, l'API est sur la même origine.

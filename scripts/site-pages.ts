@@ -2,8 +2,8 @@
  * Site GitHub Pages du projet, assemblé dans _site/ :
  *  - le contenu de docs/ (politique de confidentialité, logo…) ;
  *  - le panneau Office « autonome » (web/dist-pages), sous /office/ ;
- *  - les manifestes publics du complément Office, qui pointent vers ce panneau
- *    (c'est eux qui seront soumis à Microsoft Marketplace).
+ *  - les manifestes publics du complément Office, qui pointent vers ce panneau ;
+ *  - les scripts d'installation sans droits administrateur (installer.ps1…).
  *
  *   npx tsx scripts/site-pages.ts [adresse du site]
  *
@@ -14,6 +14,7 @@ import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { commandeInstallation, scriptDesinstallation, scriptInstallation } from "../server/src/installeur.js";
 import { manifesteOutlook, manifesteWord } from "../server/src/office.js";
 
 const racine = fileURLToPath(new URL("../", import.meta.url));
@@ -39,6 +40,10 @@ cpSync(join(racine, "docs"), site, { recursive: true });
 // 3. Manifestes publics.
 writeFileSync(join(site, "office", "manifeste-word.xml"), manifesteWord(adresse));
 writeFileSync(join(site, "office", "manifeste-outlook.xml"), manifesteOutlook(adresse));
+// Installation sans droits administrateur (Word pour Windows).
+writeFileSync(join(site, "office", "installer.ps1"), scriptInstallation(adresse));
+writeFileSync(join(site, "office", "desinstaller.ps1"), scriptDesinstallation(adresse));
+writeFileSync(join(site, "office", "installer-word.cmd"), commandeInstallation(adresse));
 
 if (!existsSync(join(site, "office", "index.html")) || !existsSync(join(site, "confidentialite.html"))) {
   throw new Error("Site incomplet : panneau ou politique de confidentialité absents.");

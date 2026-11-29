@@ -12,6 +12,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { requestLog } from "./middleware/requestLog.js";
 import { analyzeRouter } from "./routes/analyze.js";
 import { configRouter } from "./routes/config.js";
+import { installeurRouter } from "./installeur.js";
 import { entetesOffice, officeRouter } from "./office.js";
 import { servirFrontend } from "./static.js";
 import { checkRouter } from "./routes/check.js";
@@ -118,6 +119,7 @@ export function createApp(config: Config, deps: Dependances): express.Express {
   // Complément Office : en-têtes propres au panneau, puis manifeste d'installation.
   app.use("/office", entetesOffice);
   app.use("/office", officeRouter(config));
+  app.use("/office", installeurRouter(config));
 
   // Frontend compilé (désactivable pour les tests).
   if (deps.servirFrontend !== false) servirFrontend(app);

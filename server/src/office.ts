@@ -287,20 +287,32 @@ export function manifesteOutlook(adresse: string): string {
 `;
 }
 
-/** Routes du complément : manifestes à télécharger (Word et Outlook). */
-export function officeRouter(config: Config): Router {
-  const routeur = Router();
-  const servir = (fichier: string, generer: (adresse: string) => string) => (req: Request, res: Response) => {
+/**
+ * Route qui sert un fichier généré avec l'adresse publique du serveur.
+ * `telechargement` : nom proposé à l'enregistrement (sinon affiché dans le navigateur).
+ */
+export function servirGenere(
+  config: Pick<Config, "PUBLIC_URL">,
+  type: string,
+  generer: (adresse: string) => string,
+  telechargement?: string,
+) {
+  return (req: Request, res: Response) => {
     const adresse = adressePublique(config, req);
     if (!adresse) {
       res.status(400).type("text/plain").send("Adresse du serveur introuvable : renseignez PUBLIC_URL.");
       return;
     }
     res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Content-Disposition", `attachment; filename="${fichier}"`);
-    res.type("application/xml").send(generer(adresse));
+    if (telechargement) res.setHeader("Content-Disposition", `attachment; filename="${telechargement}"`);
+    res.type(type).send(generer(adresse));
   };
-  routeur.get("/manifeste-word.xml", servir("correcty-word.xml", manifesteWord));
-  routeur.get("/manifeste-outlook.xml", servir("correcty-outlook.xml", manifesteOutlook));
+}
+
+/** Routes du complément : manifestes à télécharger (Word et Outlook). */
+export function officeRouter(config: Config): Router {
+  const routeur = Router();
+  routeur.get("/manifeste-word.xml", servirGenere(config, "application/xml", manifesteWord, "correcty-word.xml"));
+  routeur.get("/manifeste-outlook.xml", servirGenere(config, "application/xml", manifesteOutlook, "correcty-outlook.xml"));
   return routeur;
 }

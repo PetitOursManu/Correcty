@@ -73,7 +73,7 @@ const schema = z.object({
   // du complément Office. Facultative : par défaut, l'adresse de la requête.
   PUBLIC_URL: texteOptionnel.pipe(z.url({ protocol: /^https?$/, error: "PUBLIC_URL doit être une URL http(s)" }).optional()),
 
-  // Origine du panneau Office officiel (GitHub Pages du projet, publié sur Microsoft Marketplace),
+  // Origine du panneau Office officiel (GitHub Pages du projet),
   // autorisée à appeler l'API (CORS) ; le token reste exigé. Vide = panneau officiel refusé.
   CORS_PANNEAU_OFFICE: z
     .string()
