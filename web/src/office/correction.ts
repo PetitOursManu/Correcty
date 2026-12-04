@@ -131,11 +131,11 @@ export const LONGUEUR_RECHERCHE_MAX = 255;
 /** Couleur du soulignement dans Word, par catégorie. */
 export const COULEUR_CRITIQUE: Record<Categorie, "Red" | "Green" | "Blue" | "Lavender" | "Berry"> = {
   orthographe: "Red",
-  grammaire: "Berry",
-  ponctuation: "Blue",
-  typographie: "Blue",
+  grammaire: "Blue",
+  ponctuation: "Green",
+  typographie: "Green",
   style: "Lavender",
-  autre: "Green",
+  autre: "Berry",
 };
 
 /** Ressources du manifeste (titres de la carte de Word), par catégorie. */

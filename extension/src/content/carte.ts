@@ -23,8 +23,8 @@ const STYLE = `
   box-shadow: 0 10px 25px rgb(15 23 42 / 0.18); font: 14px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
 .entete { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
 .badge { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 6px; white-space: nowrap; flex-shrink: 0; }
-.b-orthographe { background: #fee2e2; color: #7f1d1d; } .b-grammaire { background: #ffedd5; color: #7c2d12; }
-.b-ponctuation, .b-typographie { background: #dbeafe; color: #1e3a8a; } .b-style { background: #ede9fe; color: #4c1d95; }
+.b-orthographe { background: #fee2e2; color: #7f1d1d; } .b-grammaire { background: #dbeafe; color: #1e3a8a; }
+.b-ponctuation, .b-typographie { background: #dcfce7; color: #14532d; } .b-style { background: #ede9fe; color: #4c1d95; }
 .b-autre { background: #e2e8f0; color: #0f172a; }
 .court { color: #334155; font-size: 13px; }
 .message { margin: 0 0 10px; }

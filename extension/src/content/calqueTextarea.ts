@@ -21,12 +21,12 @@ const PROPRIETES = [
 export const STYLE_SOULIGNEMENTS = `
 .c-mot { color: transparent; text-decoration-line: underline; text-decoration-thickness: 2px;
   text-underline-offset: 3px; text-decoration-skip-ink: none; border-radius: 2px; }
-.c-orthographe { text-decoration-color: #dc2626; text-decoration-style: wavy; }
-.c-grammaire { text-decoration-color: #c2410c; text-decoration-style: wavy; }
-.c-ponctuation, .c-typographie { text-decoration-color: #1d4ed8; text-decoration-style: dotted; text-decoration-thickness: 3px; }
-.c-style { text-decoration-color: #7c3aed; text-decoration-style: dashed; }
-.c-autre { text-decoration-color: #475569; text-decoration-style: solid; }
-.c-actif { background: rgb(254 240 138 / 0.6); }
+.c-orthographe { text-decoration-color: #dc2626; text-decoration-style: wavy; background: rgb(220 38 38 / 0.12); }
+.c-grammaire { text-decoration-color: #2563eb; text-decoration-style: wavy; background: rgb(37 99 235 / 0.12); }
+.c-ponctuation, .c-typographie { text-decoration-color: #15803d; text-decoration-style: dotted; text-decoration-thickness: 3px; background: rgb(21 128 61 / 0.12); }
+.c-style { text-decoration-color: #7c3aed; text-decoration-style: dashed; background: rgb(124 58 237 / 0.12); }
+.c-autre { text-decoration-color: #475569; text-decoration-style: solid; background: rgb(71 85 105 / 0.1); }
+.c-mot.c-actif { background: rgb(254 240 138 / 0.6); }
 `;
 
 export class CalqueTextarea implements Rendu {

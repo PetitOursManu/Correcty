@@ -190,7 +190,7 @@ export function convertirSuggestions(texte: string, json: unknown): ErreurTexte[
       length: plage.length,
       message: message.trim() || (type === "accord" ? "Faute d'accord probable." : "Suggestion de style."),
       shortMessage: LIBELLES[type],
-      // Les fautes d'accord sont de la grammaire (soulignement orange), le reste du style.
+      // Les fautes d'accord sont de la grammaire (soulignement bleu), le reste du style.
       category: type === "accord" ? "grammaire" : "style",
       categoryLabel: LIBELLES[type],
       ruleId,

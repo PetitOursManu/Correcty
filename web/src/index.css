@@ -30,26 +30,31 @@
 .marque-orthographe {
   text-decoration-color: #dc2626; /* red-600 */
   text-decoration-style: wavy;
+  background-color: rgb(220 38 38 / 0.12);
 }
 .marque-grammaire {
-  text-decoration-color: #c2410c; /* orange-700 */
+  text-decoration-color: #2563eb; /* blue-600 */
   text-decoration-style: wavy;
+  background-color: rgb(37 99 235 / 0.12);
 }
 .marque-ponctuation,
 .marque-typographie {
-  text-decoration-color: #1d4ed8; /* blue-700 */
+  text-decoration-color: #15803d; /* green-700 */
   text-decoration-style: dotted;
   text-decoration-thickness: 3px;
+  background-color: rgb(21 128 61 / 0.12);
 }
 .marque-style {
   text-decoration-color: #7c3aed; /* violet-600 */
   text-decoration-style: dashed;
+  background-color: rgb(124 58 237 / 0.12);
 }
 .marque-autre {
   text-decoration-color: #475569; /* slate-600 */
   text-decoration-style: solid;
+  background-color: rgb(71 85 105 / 0.1);
 }
-.marque-active {
+.marque.marque-active {
   background-color: rgb(254 240 138 / 0.7); /* yellow-200 */
 }
 

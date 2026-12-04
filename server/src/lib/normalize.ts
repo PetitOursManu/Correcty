@@ -108,6 +108,8 @@ export function categoriser(match: LtMatch): Categorie {
   }
   const type = match.rule?.issueType?.toLowerCase();
   if (type && PAR_TYPE[type]) return PAR_TYPE[type];
+  // Règles d'espacement rangées dans MISC (ex. FRENCH_WHITESPACE : « ici! »).
+  if (/WHITESPACE|ESPACE/.test(match.rule?.id?.toUpperCase() ?? "")) return "typographie";
   return "autre";
 }
 

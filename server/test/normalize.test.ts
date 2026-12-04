@@ -48,6 +48,12 @@ describe("categoriser", () => {
     expect(categoriser({ ...MATCH_ALLER, rule: { category: { id: "CAT_ACCORDS_DIVERS" } } })).toBe("grammaire");
   });
 
+  it("range les règles d'espacement de MISC en typographie", () => {
+    expect(
+      categoriser({ ...MATCH_ALLER, rule: { id: "FRENCH_WHITESPACE", category: { id: "MISC" }, issueType: "uncategorized" } }),
+    ).toBe("typographie");
+  });
+
   it("se replie sur issueType quand la catégorie est inconnue", () => {
     expect(categoriser({ ...MATCH_ALLER, rule: { category: { id: "XYZ" }, issueType: "misspelling" } })).toBe(
       "orthographe",

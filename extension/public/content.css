@@ -6,19 +6,24 @@
  */
 ::highlight(correcty-orthographe) {
   text-decoration: underline wavy #dc2626;
+  background-color: rgb(220 38 38 / 0.12);
 }
 ::highlight(correcty-grammaire) {
-  text-decoration: underline wavy #c2410c;
+  text-decoration: underline wavy #2563eb;
+  background-color: rgb(37 99 235 / 0.12);
 }
 ::highlight(correcty-ponctuation),
 ::highlight(correcty-typographie) {
-  text-decoration: underline dotted #1d4ed8;
+  text-decoration: underline dotted #15803d;
+  background-color: rgb(21 128 61 / 0.12);
 }
 ::highlight(correcty-style) {
   text-decoration: underline dashed #7c3aed;
+  background-color: rgb(124 58 237 / 0.12);
 }
 ::highlight(correcty-autre) {
   text-decoration: underline solid #475569;
+  background-color: rgb(71 85 105 / 0.1);
 }
 ::highlight(correcty-actif) {
   background-color: rgb(254 240 138 / 0.6);

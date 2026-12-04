@@ -36,7 +36,7 @@ Correcteur et assistant de rédaction **en français**, auto-hébergé, pensé p
 
 | Fonction | Description |
 |---|---|
-| Relecture automatique | À chaque pause de frappe (700 ms), les fautes sont soulignées : orthographe (rouge, ondulé), grammaire (orange, ondulé), ponctuation/typographie (bleu, pointillé), style (violet, tirets). |
+| Relecture automatique | À chaque pause de frappe (700 ms), les fautes sont soulignées : orthographe (rouge, ondulé), grammaire (bleu, ondulé), ponctuation/typographie (vert, pointillé), style (violet, tirets), avec un léger fond de la même couleur. |
 | Panneau de suggestions | Une carte par erreur avec **Accepter** (et les autres propositions) ou **Ignorer**. Cliquer sur un mot souligné affiche son explication. |
 | Relecture IA | À la demande, le LLM signale les **fautes d'accord** que LanguageTool rate (sujet éloigné, relatives, sujets coordonnés…) ainsi que les répétitions, phrases trop longues et tons inadaptés. Si une suggestion chevauche une faute LanguageTool, c'est la faute LanguageTool qui est gardée. Sur un jeu de test de 15 fautes d'accord, LanguageTool seul en trouve 12, et 15 avec la relecture IA, sans fausse alerte sur les phrases correctes. |
 | Reformuler | Six modes : **Corriger**, **Plus clair**, **FALC** (Facile à Lire et à Comprendre), **Formel**, **Amical**, **Concis**. Vue avant/après avec diff coloré, puis **Remplacer le texte**. |
@@ -332,7 +332,7 @@ Un bouton **Correcty** dans l'onglet Accueil de Word (et dans le ruban de rédac
 **Correction dans Word** (sans IA, LanguageTool seulement) :
 
 - à l'ouverture du panneau, tout le document est vérifié (par lots de paragraphes : une requête pour plusieurs paragraphes) ;
-- les fautes sont **soulignées dans le texte** (Word avec abonnement Microsoft 365) : un clic ouvre la carte de Word, marquée « Correcty », avec jusqu'à trois propositions. Couleurs : rouge pour l'orthographe, framboise pour la grammaire, bleu pour la ponctuation et la typographie, lavande pour le style ;
+- les fautes sont **soulignées dans le texte** (Word avec abonnement Microsoft 365) : un clic ouvre la carte de Word, marquée « Correcty », avec jusqu'à trois propositions. Couleurs : rouge pour l'orthographe, bleu pour la grammaire, vert pour la ponctuation et la typographie, lavande pour le style ;
 - le panneau liste les mêmes fautes : cliquer sur une suggestion sélectionne le passage dans le document, « Accepter » le remplace (la mise en forme du reste est conservée), « Ignorer » le retire pour la session ;
 - pendant la frappe, seuls les paragraphes modifiés sont revérifiés, une seconde après la dernière modification ;
 - sur une version de Word sans soulignement (Office acheté une fois pour toutes, Word 2016/2019…), le panneau fonctionne de la même façon, sans soulignement ; sans mise à jour pendant la frappe sur les versions les plus anciennes (bouton « Revérifier »).
