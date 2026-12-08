@@ -40,6 +40,8 @@ button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 
 export class Carte {
   private element: HTMLDivElement | null = null;
+  /** Champ corrigé : il retrouve le focus si la carte se ferme alors que le focus était dedans. */
+  private champ: HTMLElement | null = null;
 
   /** Racine créée à la première carte seulement : rien n'est ajouté aux pages où l'on ne corrige pas. */
   private racine(): ShadowRoot {
@@ -57,8 +59,9 @@ export class Carte {
     return this.element !== null;
   }
 
-  afficher(erreur: ErreurTexte, extrait: string, rect: DOMRect, actions: ActionsCarte): void {
+  afficher(erreur: ErreurTexte, extrait: string, rect: DOMRect, champ: HTMLElement, actions: ActionsCarte): void {
     this.fermer();
+    this.champ = champ;
     const cat = CATEGORIES[erreur.category];
     const carte = document.createElement("div");
     carte.className = "carte";
@@ -165,7 +168,14 @@ export class Carte {
   }
 
   fermer(): void {
-    this.element?.remove();
+    const element = this.element;
+    const champ = this.champ;
     this.element = null;
+    this.champ = null;
+    if (!element) return;
+    // Focus dans la carte (navigation au clavier) : il ne doit pas se perdre avec elle.
+    const focusDedans = element.contains((element.getRootNode() as ShadowRoot).activeElement ?? null);
+    element.remove();
+    if (focusDedans && champ?.isConnected) champ.focus({ preventScroll: true });
   }
 }

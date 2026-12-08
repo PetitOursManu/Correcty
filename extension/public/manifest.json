@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Correcty",
   "short_name": "Correcty",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Correction du français en direct dans vos champs de texte, relecture IA et reformulation (FALC, formel, concis…) dans un panneau.",
   "default_locale": "fr",
   "minimum_chrome_version": "116",

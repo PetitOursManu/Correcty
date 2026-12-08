@@ -227,6 +227,29 @@ describe("correction en direct", () => {
     await page.keyboard.press("Escape");
   });
 
+  it("Échap ferme la carte, pas la fenêtre du site ; le second Échap ferme la fenêtre", async () => {
+    await page.evaluate(() => (document.getElementById("dialogue") as HTMLDialogElement).showModal());
+    await page.click("#dialogue-zone");
+    await page.keyboard.type("Je suis aller au marché.");
+    await attendre(async () => (await motsSoulignesTextarea()).includes("aller"), 15_000, "« aller » non souligné dans la fenêtre");
+    await cliquerSur("#dialogue-zone", "aller");
+    await expect.poll(() => carte().isVisible()).toBe(true);
+    const etat = () =>
+      page.evaluate(() => ({
+        ouverte: (document.getElementById("dialogue") as HTMLDialogElement).open,
+        echaps: (window as unknown as { echaps: number }).echaps,
+      }));
+    const avant = (await etat()).echaps;
+
+    await page.keyboard.press("Escape");
+    await expect.poll(() => carte().count()).toBe(0);
+    expect(await etat()).toEqual({ ouverte: true, echaps: avant });
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("dialogue-zone");
+
+    await page.keyboard.press("Escape");
+    expect(await etat()).toEqual({ ouverte: false, echaps: avant + 1 });
+  });
+
   it("met la correction en pause sur ce site, puis la réactive", async () => {
     await regler({ sitesEnPause: ["localhost"] });
     await page.reload();
