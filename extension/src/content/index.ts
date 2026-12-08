@@ -14,6 +14,7 @@ import { actifSur, lireReglages } from "../commun/reglages";
 import { remplacerTout } from "./appliquer";
 import { Carte } from "./carte";
 import { champPour } from "./champs";
+import { gestionClavier } from "./clavier";
 import { vientDeCorrecty } from "./racine";
 import { extraire, positionDepuisDom } from "./texteEditable";
 import { Verificateur } from "./verificateur";
@@ -114,14 +115,11 @@ async function demarrer(): Promise<void> {
     },
     true,
   );
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key === "Escape" && carte.ouverte) carte.fermer();
-      else if (carte.ouverte && !vientDeCorrecty(e)) carte.fermer();
-    },
-    true,
-  );
+  // Sur window, en capture : nous passons avant les écouteurs du site posés sur document
+  // (même en capture), et Échap peut ainsi fermer la carte sans fermer aussi la fenêtre du site.
+  const clavier = gestionClavier(carte, vientDeCorrecty);
+  window.addEventListener("keydown", clavier.keydown, true);
+  window.addEventListener("keyup", clavier.keyup, true);
 
   // Défilement et redimensionnement : les calques suivent leur champ.
   let image = 0;
@@ -160,7 +158,7 @@ async function demarrer(): Promise<void> {
     const rect = v.rectangle(erreur);
     if (!rect) return;
     const extrait = v.texteActuel.slice(erreur.offset, erreur.offset + erreur.length);
-    carte.afficher(erreur, extrait, rect, {
+    carte.afficher(erreur, extrait, rect, v.champ.element, {
       accepter: (remplacement) => v.appliquer(erreur, remplacement),
       ignorer: () => v.ignorer(erreur),
       ajouterDictionnaire: peutAjouterAuDictionnaire(erreur, extrait)

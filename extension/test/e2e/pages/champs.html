@@ -22,6 +22,23 @@
   <p>Éditeur contrôlé (imite Facebook / Lexical : le DOM ne reflète que son état interne)</p>
   <div id="controle" contenteditable="true"></div>
 
+  <dialog id="dialogue">
+    <label for="dialogue-zone">Champ dans une fenêtre que Échap ferme (comme Kanby)</label>
+    <textarea id="dialogue-zone"></textarea>
+  </dialog>
+
+  <script>
+    // Fenêtre fermée par Échap de deux façons : nativement (<dialog> modal) et par un
+    // écouteur du site sur document, en capture (comme Kanby). window.echaps compte
+    // les Échap reçus par le site.
+    window.echaps = 0;
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      window.echaps++;
+      document.getElementById("dialogue").close();
+    }, true);
+  </script>
+
   <script>
     // Éditeur « contrôlé » : toute modification passe par beforeinput, le DOM est
     // entièrement redessiné à partir de l'état interne. Une modification directe du
