@@ -59,7 +59,11 @@ ${STYLE_SOULIGNEMENTS}`;
   }
 
   repositionner(): void {
-    if (!this.zone.isConnected) return;
+    // Champ retiré de la page (fenêtre fermée) : le calque disparaît tout de suite.
+    if (!this.zone.isConnected) {
+      this.cadre.style.display = "none";
+      return;
+    }
     const styles = getComputedStyle(this.zone);
     for (const p of PROPRIETES) (this.cadre.style as unknown as Record<string, string>)[p] = styles[p];
     const rect = this.zone.getBoundingClientRect();
@@ -69,7 +73,13 @@ ${STYLE_SOULIGNEMENTS}`;
     const bordures = parseFloat(styles.borderLeftWidth) + parseFloat(styles.borderRightWidth);
     const barre = Math.max(0, this.zone.offsetWidth - this.zone.clientWidth - bordures);
     this.cadre.style.paddingRight = `${parseFloat(styles.paddingRight) + barre}px`;
-    this.cadre.style.display = rect.width === 0 || styles.visibility === "hidden" ? "none" : "block";
+    // Champ masqué, lui ou un de ses parents (display: none, visibility: hidden, opacity: 0) :
+    // checkVisibility existe depuis Chrome 105 et Firefox 106, sous nos versions minimales.
+    const masque =
+      rect.width === 0 ||
+      rect.height === 0 ||
+      !this.zone.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    this.cadre.style.display = masque ? "none" : "block";
     this.synchroniserDefilement();
   }
 

@@ -139,6 +139,36 @@ async function demarrer(): Promise<void> {
   window.addEventListener("scroll", repositionner, { capture: true, passive: true });
   window.addEventListener("resize", repositionner, { passive: true });
 
+  // Changement dans la page (fenêtre fermée, retirée ou masquée, fin d'animation) : les calques
+  // des champs disparus sont détruits, ceux des champs masqués cachés, sans attendre un défilement.
+  // La carte n'est fermée que si son champ a disparu.
+  let imageVerification = 0;
+  const verifierLesChamps = () => {
+    if (verificateurs.size === 0) return;
+    cancelAnimationFrame(imageVerification);
+    imageVerification = requestAnimationFrame(() => {
+      for (const [element, v] of verificateurs) {
+        if (element.isConnected) v.repositionner();
+        else {
+          v.detruire();
+          verificateurs.delete(element);
+          if (v === dernier) {
+            carte.fermer();
+            dernier = null;
+          }
+        }
+      }
+    });
+  };
+  new MutationObserver(verifierLesChamps).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class", "style", "hidden", "open"],
+  });
+  document.addEventListener("transitionend", verifierLesChamps, true);
+  document.addEventListener("animationend", verifierLesChamps, true);
+
   function positionCurseur(v: Verificateur): number | null {
     if (v.champ.type === "textarea") return (v.champ.element as HTMLTextAreaElement).selectionStart;
     const selection = v.champ.element.ownerDocument.getSelection();
