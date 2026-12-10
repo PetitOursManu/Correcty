@@ -60,6 +60,13 @@ const passagesSurlignes = () =>
 
 const carte = () => page.locator("correcty-racine").locator(".carte");
 
+/** Calques de textarea : présents dans la page, et affichés à l'écran. */
+const calques = () =>
+  page.locator("correcty-racine").evaluate((hote) => {
+    const cadres = [...(hote.shadowRoot?.querySelectorAll<HTMLElement>(".c-cadre") ?? [])];
+    return { presents: cadres.length, affiches: cadres.filter((c) => c.style.display !== "none").length };
+  });
+
 /** Clique au milieu d'un passage d'un champ (comme l'utilisateur). */
 async function cliquerSur(selecteurChamp: string, passage: string) {
   const rect = await page.evaluate(
@@ -240,6 +247,7 @@ describe("correction en direct", () => {
         echaps: (window as unknown as { echaps: number }).echaps,
       }));
     const avant = (await etat()).echaps;
+    const affichesAvant = (await calques()).affiches;
 
     await page.keyboard.press("Escape");
     await expect.poll(() => carte().count()).toBe(0);
@@ -248,6 +256,30 @@ describe("correction en direct", () => {
 
     await page.keyboard.press("Escape");
     expect(await etat()).toEqual({ ouverte: false, echaps: avant + 1 });
+    // Fenêtre fermée : ses soulignements disparaissent sans attendre un défilement.
+    await expect.poll(() => calques().then((c) => c.affiches)).toBe(affichesAvant - 1);
+  });
+
+  it("efface les soulignements d'une fenêtre masquée par un parent, puis retirée de la page", async () => {
+    await page.evaluate(() => {
+      const fenetre = document.createElement("div");
+      fenetre.id = "fenetre-carte";
+      fenetre.style.cssText = "position: fixed; top: 40px; left: 40px; padding: 20px; background: white;";
+      fenetre.innerHTML = '<textarea id="fenetre-zone" style="width: 400px; height: 120px"></textarea>';
+      document.body.appendChild(fenetre);
+    });
+    await page.click("#fenetre-zone");
+    await page.keyboard.type("Je suis aller au marché.");
+    await attendre(async () => (await motsSoulignesTextarea()).includes("aller"), 15_000, "« aller » non souligné dans la fenêtre");
+    const avant = await calques();
+
+    // Fermeture façon Kanby : un parent passe en display: none.
+    await page.evaluate(() => (document.getElementById("fenetre-carte")!.style.display = "none"));
+    await expect.poll(calques).toEqual({ presents: avant.presents, affiches: avant.affiches - 1 });
+
+    // Puis la fenêtre est retirée de la page : son calque est détruit.
+    await page.evaluate(() => document.getElementById("fenetre-carte")!.remove());
+    await expect.poll(calques).toEqual({ presents: avant.presents - 1, affiches: avant.affiches - 1 });
   });
 
   it("met la correction en pause sur ce site, puis la réactive", async () => {
